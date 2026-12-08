@@ -4,6 +4,10 @@ updates:
     directory: /backend
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # Major upgrades are planned and reviewed by hand.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
     groups:
       python-minor:
         update-types: [minor, patch]
@@ -12,11 +16,7 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     ignore:
-      - dependency-name: react
-        update-types: [version-update:semver-major]
-      - dependency-name: react-dom
-        update-types: [version-update:semver-major]
-      - dependency-name: "@types/react*"
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
     groups:
       npm-minor:
