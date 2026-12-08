@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ _('nav.content') }}{% endblock %}
+{% block content %}
+<h1 class="mb-6 text-2xl font-bold">{{ _('content.goals') }}</h1>
+<div class="space-y-4">
+{% for g in goals %}
+  <form class="card" method="post" action="/admin/content/goals/{{ g.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="mb-4 flex items-center gap-3">
+      <span class="pill bg-canvas font-mono">{{ g.slug }}</span>
+      <span class="pill bg-canvas">{{ g.kind.value }}</span>
+      <label class="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="true" {% if g.is_active %}checked{% endif %}> {{ _('content.active') }}</label>
+    </div>
+    {% with name='title', label=_('content.title'), uz=g.title_uz, ru=g.title_ru, required=True %}{% include "partials/bilingual.html" %}{% endwith %}
+    <div class="mt-3">{% with name='subtitle', label=_('content.subtitle'), uz=g.subtitle_uz, ru=g.subtitle_ru %}{% include "partials/bilingual.html" %}{% endwith %}</div>
+    <div class="mt-4 flex gap-2">
+      <button class="btn btn-dark">{{ _('common.save') }}</button>
+      {% if g.kind.value == 'program' %}<a class="btn btn-ghost" href="/admin/content/goals/{{ g.slug }}">{{ _('content.program') }} →</a>
+      {% else %}<a class="btn btn-ghost" href="/admin/farma">{{ _('nav.farma') }} →</a>{% endif %}
+    </div>
+  </form>
+{% endfor %}
+</div>
+{% endblock %}

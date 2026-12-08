@@ -1,0 +1,13 @@
+{# usage: {% with name='title', label=_('content.title'), uz=obj.title_uz, ru=obj.title_ru, area=False %}{% include "partials/bilingual.html" %}{% endwith %} #}
+<div class="grid gap-3 md:grid-cols-2">
+  <div>
+    <label class="label" for="{{ name }}_uz">{{ label }} · UZ</label>
+    {% if area %}<textarea class="input min-h-28 py-2" id="{{ name }}_uz" name="{{ name }}_uz">{{ uz or '' }}</textarea>
+    {% else %}<input class="input" id="{{ name }}_uz" name="{{ name }}_uz" value="{{ uz or '' }}" {% if required %}required{% endif %}>{% endif %}
+  </div>
+  <div>
+    <label class="label" for="{{ name }}_ru">{{ label }} · RU</label>
+    {% if area %}<textarea class="input min-h-28 py-2" id="{{ name }}_ru" name="{{ name }}_ru">{{ ru or '' }}</textarea>
+    {% else %}<input class="input" id="{{ name }}_ru" name="{{ name }}_ru" value="{{ ru or '' }}" {% if required %}required{% endif %}>{% endif %}
+  </div>
+</div>

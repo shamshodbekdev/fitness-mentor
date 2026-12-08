@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ _('content.day') }} {{ day.number }}{% endblock %}
+{% block content %}
+<a href="/admin/content/goals/{{ day.week.program.goal.slug }}" class="text-sm text-muted hover:underline">← {{ day.week.program.goal.title_ru }} · {{ _('content.week') }} {{ day.week.number }}</a>
+<form class="card mt-3 mb-6" method="post" action="/admin/content/days/{{ day.id }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h1 class="mb-4 text-xl font-bold">{{ _('content.week') }} {{ day.week.number }} · {{ _('content.day') }} {{ day.number }}</h1>
+  {% with name='title', label=_('content.title'), uz=day.title_uz, ru=day.title_ru, required=True %}{% include "partials/bilingual.html" %}{% endwith %}
+  <button class="btn btn-dark mt-4">{{ _('common.save') }}</button>
+</form>
+<div class="card overflow-x-auto p-0">
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="font-semibold">{{ _('content.exercises') }}</h2><span class="text-xs text-muted">↕ {{ _('content.reorder_hint') }}</span></div>
+  <table class="table mt-3">
+    <thead><tr><th></th><th>#</th><th>{{ _('content.title') }}</th><th>{{ _('content.sets') }}×{{ _('content.reps') }}</th><th>{{ _('content.rest') }}</th><th>{{ _('content.video') }}</th><th></th></tr></thead>
+    <tbody data-sortable="/admin/content/days/{{ day.id }}/reorder">
+    {% for ex in day.exercises %}
+      <tr data-id="{{ ex.id }}">
+        <td data-handle class="cursor-grab text-muted select-none">⋮⋮</td>
+        <td data-order class="tabular-nums">{{ ex.order }}</td>
+        <td><a class="font-semibold hover:underline" href="/admin/content/exercises/{{ ex.id }}">{{ ex.title_ru }}</a><div class="text-xs text-muted">{{ ex.title_uz }}</div>{% if ex.is_free %}<span class="pill bg-accent">FREE</span>{% endif %}</td>
+        <td class="tabular-nums">{{ ex.sets }} × {{ ex.reps }}</td>
+        <td class="tabular-nums">{{ ex.rest_seconds }}</td>
+        <td>{% if ex.video %}<span class="pill {{ 'bg-lime-100 text-lime-800' if ex.video.status.value == 'ready' else 'bg-gray-100 text-gray-600' }}">{{ ex.video.status.value }}</span>{% else %}<span class="text-xs text-muted">—</span>{% endif %}</td>
+        <td><a class="btn btn-ghost" href="/admin/content/exercises/{{ ex.id }}">{{ _('common.edit') }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form class="flex flex-wrap items-end gap-2 border-t border-line p-5" method="post" action="/admin/content/days/{{ day.id }}/exercises">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input class="input w-56 flex-1" name="title_uz" placeholder="{{ _('content.title') }} UZ" required>
+    <input class="input w-56 flex-1" name="title_ru" placeholder="{{ _('content.title') }} RU" required>
+    <button class="btn btn-primary">+</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/admin/static/dist/sortable.min.js"></script>{% endblock %}

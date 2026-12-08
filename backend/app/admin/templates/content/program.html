@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ goal.title_ru }}{% endblock %}
+{% block content %}
+<a href="/admin/content" class="text-sm text-muted hover:underline">← {{ _('content.goals') }}</a>
+<h1 class="mt-3 mb-6 text-2xl font-bold">{{ goal.title_uz }} / {{ goal.title_ru }}</h1>
+{% if program %}
+<form class="card mb-6" method="post" action="/admin/content/programs/{{ program.id }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% with name='title', label=_('content.title'), uz=program.title_uz, ru=program.title_ru, required=True %}{% include "partials/bilingual.html" %}{% endwith %}
+  <div class="mt-3">{% with name='description', label=_('content.subtitle'), uz=program.description_uz, ru=program.description_ru, area=True %}{% include "partials/bilingual.html" %}{% endwith %}</div>
+  <button class="btn btn-dark mt-4">{{ _('common.save') }}</button>
+</form>
+<div class="grid gap-4 md:grid-cols-2">
+{% for w in program.weeks %}
+  <div class="card">
+    <form class="mb-4 flex flex-wrap items-end gap-2" hx-post="/admin/content/weeks/{{ w.id }}" hx-swap="none">
+      <span class="grid size-10 place-items-center rounded-xl bg-accent font-bold">{{ w.number }}</span>
+      <input class="input w-36 flex-1" name="title_uz" value="{{ w.title_uz }}" aria-label="UZ">
+      <input class="input w-36 flex-1" name="title_ru" value="{{ w.title_ru }}" aria-label="RU">
+      <button class="btn btn-ghost">{{ _('common.save') }}</button>
+    </form>
+    <ul class="divide-y divide-line">
+      {% for d in w.days %}
+      <li><a class="flex items-center justify-between py-2.5 hover:text-accent-ink" href="/admin/content/days/{{ d.id }}">
+        <span><b>{{ _('content.day') }} {{ d.number }}</b> · {{ d.title_ru }}</span>
+        <span class="text-xs text-muted">{{ d.exercises|length }} · {{ d.exercises|selectattr('video_id')|list|length }} 🎬</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

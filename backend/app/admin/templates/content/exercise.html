@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ ex.title_ru }}{% endblock %}
+{% block content %}
+<a href="/admin/content/days/{{ ex.day_id }}" class="text-sm text-muted hover:underline">← {{ _('content.week') }} {{ ex.day.week.number }} · {{ _('content.day') }} {{ ex.day.number }}</a>
+<div class="mt-3 grid gap-4 lg:grid-cols-3">
+  <form class="card lg:col-span-2" method="post" action="/admin/content/exercises/{{ ex.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <h1 class="mb-4 text-xl font-bold">#{{ ex.order }} · {{ ex.title_ru }}</h1>
+    {% with name='title', label=_('content.title'), uz=ex.title_uz, ru=ex.title_ru, required=True %}{% include "partials/bilingual.html" %}{% endwith %}
+    <div class="mt-3">{% with name='description', label=_('content.description'), uz=ex.description_uz, ru=ex.description_ru, area=True %}{% include "partials/bilingual.html" %}{% endwith %}</div>
+    <div class="mt-3 grid grid-cols-3 gap-3">
+      <div><label class="label" for="sets">{{ _('content.sets') }}</label><input class="input" id="sets" type="number" min="1" max="20" name="sets" value="{{ ex.sets }}"></div>
+      <div><label class="label" for="reps">{{ _('content.reps') }}</label><input class="input" id="reps" name="reps" value="{{ ex.reps }}" maxlength="32"></div>
+      <div><label class="label" for="rest">{{ _('content.rest') }}</label><input class="input" id="rest" type="number" min="0" max="900" name="rest_seconds" value="{{ ex.rest_seconds }}"></div>
+    </div>
+    <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" name="is_free" value="true" {% if ex.is_free %}checked{% endif %}> {{ _('content.free') }}</label>
+    <div class="mt-5 flex gap-2">
+      <button class="btn btn-dark">{{ _('common.save') }}</button>
+    </div>
+  </form>
+  <div class="card">
+    <h2 class="mb-3 font-semibold">{{ _('content.video') }}</h2>
+    {% if ex.video %}
+      <video id="preview" class="aspect-video w-full rounded-xl bg-black" controls preload="none"></video>
+      <p class="mt-2 text-xs text-muted">{{ ex.video.status.value }} · {{ '%.1f'|format(ex.video.duration_seconds) }}s · {{ (ex.video.size_bytes / 1048576)|round(1) }} MB · {{ ex.video.width }}×{{ ex.video.height }}</p>
+    {% else %}<p class="text-sm text-muted">{{ _('content.no_video') }}</p>{% endif %}
+    <label class="btn btn-primary mt-4 w-full cursor-pointer">
+      {{ _('content.replace') if ex.video else _('content.upload') }}
+      <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" class="hidden"
+        onchange='fmUpload(this, {{ ex.id }}, {{ {"uploading": _("content.uploading"), "processing": _("content.processing"), "done": _("content.upload_done"), "failed": _("content.upload_failed")}|tojson }})'>
+    </label>
+    <div class="mt-3 h-2 overflow-hidden rounded-full bg-canvas"><div id="upload-bar-{{ ex.id }}" class="h-2 w-0 bg-accent transition-all"></div></div>
+    <p id="upload-status-{{ ex.id }}" class="mt-2 text-xs text-muted"></p>
+    <form method="post" action="/admin/content/exercises/{{ ex.id }}/delete" class="mt-8 border-t border-line pt-4" onsubmit="return confirm('?')">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-ghost w-full text-red-600">{{ _('common.delete') }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if ex.video %}
+<script>
+  fetch('/admin/uploads/preview/{{ ex.video.id }}').then((r) => r.json()).then((v) => {
+    const el = document.getElementById('preview'); el.src = v.url; if (v.poster_url) el.poster = v.poster_url
+  })
+</script>
+{% endif %}
+{% endblock %}
