@@ -59,6 +59,7 @@ class MeOut(BaseModel):
     profile: ProfileOut | None
     app_name: str
     payment_mode: str
+    bot_username: str
 
 
 class AuthOut(BaseModel):

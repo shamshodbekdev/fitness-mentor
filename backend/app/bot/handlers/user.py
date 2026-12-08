@@ -75,6 +75,12 @@ async def cmd_start(
     if payload == "receipt":
         await start_receipt(message, state, ctx, session, user)
         return
+    if payload == "support":
+        await state.set_state(SupportStates.waiting)
+        await message.answer(
+            t(user.lang.value, "support.prompt"), reply_markup=cancel_kb(user.lang.value)
+        )
+        return
     if payload and not user.start_param:
         user.start_param = payload[:64]
     if not user.lang_selected:

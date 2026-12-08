@@ -36,6 +36,7 @@ async def build_me(ctx: AppContext, session: AsyncSession, user: User) -> MeOut:
         profile=ProfileOut.model_validate(profile) if profile else None,
         app_name=ctx.settings.app_name,
         payment_mode=ctx.settings.payment_mode.value,
+        bot_username=ctx.bot_username,
     )
 
 
