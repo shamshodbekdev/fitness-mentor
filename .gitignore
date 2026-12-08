@@ -36,8 +36,8 @@ webapp/coverage/
 *.tsbuildinfo
 
 # Runtime data (never in repo)
-media/
-var/
-bin/
+/media/
+/var/
+/bin/
 *.log
 backend/app/admin/static/dist/
