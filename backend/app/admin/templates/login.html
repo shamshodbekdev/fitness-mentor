@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ _('login.title') }}{% endblock %}
+{% block public %}
+<div class="grid min-h-screen place-items-center bg-side p-4">
+  <form method="post" action="/admin/login" class="w-full max-w-sm rounded-3xl bg-white p-8 shadow-xl">
+    <div class="mb-6 flex items-center gap-3">
+      <span class="grid size-11 place-items-center rounded-2xl bg-accent text-lg font-black">F</span>
+      <div>
+        <h1 class="text-lg font-bold">{{ app_name }}</h1>
+        <p class="text-sm text-muted">{{ _('login.title') }}</p>
+      </div>
+    </div>
+    {% if error %}<div class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ error }}</div>{% endif %}
+    <input type="hidden" name="login_csrf" value="{{ login_csrf }}">
+    <label class="label" for="username">{{ _('login.username') }}</label>
+    <input class="input mb-4" id="username" name="username" autocomplete="username" required value="{{ username or '' }}" autofocus>
+    <label class="label" for="password">{{ _('login.password') }}</label>
+    <input class="input mb-4" id="password" type="password" name="password" autocomplete="current-password" required>
+    {% if need_totp %}
+    <label class="label" for="totp">{{ _('login.totp') }}</label>
+    <input class="input mb-4 tracking-[0.4em]" id="totp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+    {% endif %}
+    <button class="btn btn-dark w-full">{{ _('login.submit') }}</button>
+    <div class="mt-5 flex justify-center gap-3 text-xs text-muted">
+      <a href="/admin/lang/uz">O‘zbekcha</a><span>·</span><a href="/admin/lang/ru">Русский</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

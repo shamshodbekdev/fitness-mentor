@@ -30,6 +30,7 @@ class AppContext:
     bot: Bot | None = None
     dispatcher: Dispatcher | None = None
     bot_username: str = "bot"
+    bot_disabled: bool = False  # tests / tooling: never contact Telegram
     arq: ArqRedis | None = None
 
     async def enqueue(self, job: str, *args: object, job_id: str | None = None) -> None:

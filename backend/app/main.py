@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.admin import install_admin
 from app.api import health, media, webhook
 from app.api.errors import install_error_handlers
 from app.api.middleware import SecurityHeadersMiddleware
@@ -72,10 +73,11 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
 
 def _mount_optional(app: FastAPI, settings: Settings) -> None:
     app.include_router(webhook.router)
+    install_admin(app)
 
 
 async def _startup_hooks(app: FastAPI, ctx: AppContext) -> None:
-    if ctx.bot is not None:  # injected by tests
+    if ctx.bot is not None or ctx.bot_disabled:
         return
     try:
         await attach_bot(ctx)
