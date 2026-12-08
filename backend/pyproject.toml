@@ -52,9 +52,10 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "S", "SIM", "RUF", "ASYNC", "PL", 
 ignore = ["N818", "PLR0917", "PLR0913", "PLR2004", "S101", "RUF001", "RUF002", "RUF003", "PLR0911", "PLR0912"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "PLR", "PT011"]
+"tests/**" = ["S", "PLR", "PT011", "E501", "PLC0415", "E731", "E402", "RUF100", "N802", "PT018"]
 "scripts/**" = ["S603", "S607", "T201"]
 "app/i18n/**" = ["E501"]
+"app/admin/i18n.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -76,6 +77,7 @@ addopts = "-q"
 pythonpath = ["."]
 
 [tool.coverage.run]
+concurrency = ["greenlet", "thread"]
 source = ["app"]
 branch = true
 
