@@ -1,0 +1,43 @@
+[Unit]
+Description=Fitness Mentor - API, web admin, Telegram webhook and media (Uvicorn, 127.0.0.1:8010)
+After=network-online.target postgresql.service fitness-redis.service
+Wants=network-online.target fitness-redis.service
+
+[Service]
+Type=simple
+User=fitness
+Group=fitness
+WorkingDirectory=/opt/fitness-mentor/backend
+EnvironmentFile=/opt/fitness-mentor/.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/fitness-mentor/backend/.venv/bin/uvicorn app.main:create_app --factory \
+    --host 127.0.0.1 --port 8010 --workers 2 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 \
+    --no-server-header --timeout-graceful-shutdown 20 --log-level warning
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
+MemoryMax=700M
+LimitNOFILE=8192
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/fitness-mentor
+
+[Install]
+WantedBy=multi-user.target
