@@ -121,5 +121,10 @@ if [[ $VHOST -eq 1 ]]; then
 fi
 
 step "public health check"
-curl -fsS "https://$DOMAIN/api/health" && echo
-echo "deploy finished"
+if curl -fsS "https://$DOMAIN/api/health"; then
+  echo
+  echo "deploy finished"
+else
+  echo "!! https://$DOMAIN/api/health is not reachable: apply the vhost block with --vhost" >&2
+  exit 1
+fi
