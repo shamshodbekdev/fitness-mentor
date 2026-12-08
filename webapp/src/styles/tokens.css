@@ -1,0 +1,64 @@
+/*
+ * Design tokens: the single source of truth for colour, radius, spacing, type and motion.
+ * Dark is the brand default; light mirrors it. Telegram theme decides the initial mode,
+ * the user can override it (Profile → Settings).
+ */
+@theme {
+  --font-display: 'Unbounded', 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-accent: #c6ff3d;
+  --color-accent-strong: #b2f01f;
+  --color-on-accent: #0b0d10;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+
+  --color-bg: var(--fm-bg);
+  --color-surface: var(--fm-surface);
+  --color-surface-2: var(--fm-surface-2);
+  --color-line: var(--fm-line);
+  --color-ink: var(--fm-ink);
+  --color-muted: var(--fm-muted);
+  --color-accent-ink: var(--fm-accent-ink);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  --spacing: 4px;
+
+  --text-display: 30px;
+  --text-display--line-height: 1.1;
+  --text-title: 20px;
+  --text-title--line-height: 1.25;
+
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --shadow-glow: 0 10px 40px -10px rgb(198 255 61 / 0.45);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root,
+[data-theme='dark'] {
+  --fm-bg: #0b0d10;
+  --fm-surface: #14171c;
+  --fm-surface-2: #1c2027;
+  --fm-line: rgb(255 255 255 / 0.08);
+  --fm-ink: #f4f6f8;
+  --fm-muted: #9aa3ae;
+  --fm-accent-ink: #c6ff3d;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --fm-bg: #f3f4f6;
+  --fm-surface: #ffffff;
+  --fm-surface-2: #eceef2;
+  --fm-line: rgb(11 13 16 / 0.08);
+  --fm-ink: #0b0d10;
+  --fm-muted: #586170;
+  --fm-accent-ink: #3f6212;
+  color-scheme: light;
+}
