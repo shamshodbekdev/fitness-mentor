@@ -104,7 +104,7 @@ class AuditRepository(Repository):
             .limit(limit)
             .offset(offset)
         )
-        return [(a, b) for a, b in rows.tuples().all()], int(total or 0)
+        return [(a, b) for a, b in rows.all()], int(total or 0)
 
 
 class FunnelRepository(Repository):
@@ -120,7 +120,7 @@ class FunnelRepository(Repository):
         if since is not None:
             stmt = stmt.where(FunnelEvent.created_at >= since)
         rows = await self.session.execute(stmt)
-        return {str(step): int(n) for step, n in rows.tuples().all()}
+        return {str(step): int(n) for step, n in rows.all()}
 
 
 class BroadcastRepository(Repository):
@@ -185,7 +185,7 @@ class BroadcastRepository(Repository):
             .order_by(User.id)
             .limit(limit)
         )
-        return [(i, t, str(lang)) for i, t, lang in rows.tuples().all()]
+        return [(i, t, str(lang)) for i, t, lang in rows.all()]
 
 
 class SupportRepository(Repository):

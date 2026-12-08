@@ -160,7 +160,7 @@ class ReminderRepository(Repository):
                 User.is_blocked_bot.is_(False),
             )
         )
-        return [(r, u) for r, u in rows.tuples().all()]
+        return [(r, u) for r, u in rows.all()]
 
     async def mark_sent(self, user_id: int, on: date) -> None:
         await self.session.execute(

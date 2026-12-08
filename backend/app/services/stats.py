@@ -94,7 +94,7 @@ class StatsService:
         rows = await self.session.execute(
             select(FunnelEvent.step, func.count()).group_by(FunnelEvent.step)
         )
-        counts = {str(s): int(n) for s, n in rows.tuples().all()}
+        counts = {str(s): int(n) for s, n in rows.all()}
         return [(step.value, counts.get(step.value, 0)) for step in FunnelStep]
 
     async def daily(self, days: int = 30) -> dict[str, list[Any]]:
@@ -106,9 +106,7 @@ class StatsService:
                 await self.session.execute(
                     select(u_day, func.count()).where(u_day >= start).group_by(u_day)
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         p_day = cast(Payment.decided_at, Date)
         revenue = dict(
@@ -118,9 +116,7 @@ class StatsService:
                     .where(Payment.status == PaymentStatus.APPROVED, p_day >= start)
                     .group_by(p_day)
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
 
         def _v(d: dict[date, Any], k: date) -> int:

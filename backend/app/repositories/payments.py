@@ -72,7 +72,7 @@ class PaymentRepository(Repository):
             .limit(limit)
             .offset(offset)
         )
-        return [(p, u) for p, u in rows.tuples().all()], int(total or 0)
+        return [(p, u) for p, u in rows.all()], int(total or 0)
 
     async def count_pending(self) -> int:
         return int(

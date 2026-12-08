@@ -13,7 +13,7 @@ from app.repositories.base import Repository
 class SettingsRepository(Repository):
     async def get_all(self) -> dict[str, Any]:
         rows = await self.session.execute(select(Setting.key, Setting.value))
-        return dict(rows.tuples().all())
+        return dict(rows.all())
 
     async def upsert(self, key: str, value: Any) -> None:
         now = datetime.now(UTC)
