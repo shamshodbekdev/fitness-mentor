@@ -37,7 +37,7 @@ jobs:
       ADMIN_SESSION_SECRET: ci-session-ci-session-ci-session-ci-000001
       MEDIA_ROOT: /tmp/fm-media
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
@@ -66,7 +66,7 @@ jobs:
       run:
         working-directory: webapp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
