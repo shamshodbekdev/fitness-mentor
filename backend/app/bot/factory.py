@@ -10,7 +10,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramAPIError
-from aiogram.fsm.storage.base import DefaultKeyBuilder
+from aiogram.fsm.storage.base import BaseStorage, DefaultKeyBuilder
 from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.types import (
     BotCommand,
@@ -52,8 +52,8 @@ def make_error_reporter(ctx: AppContext) -> ErrorReporter:
     return ErrorReporter(ctx.redis, _send, _resolve)
 
 
-def build_dispatcher(ctx: AppContext) -> Dispatcher:
-    storage = RedisStorage.from_url(
+def build_dispatcher(ctx: AppContext, storage: BaseStorage | None = None) -> Dispatcher:
+    storage = storage or RedisStorage.from_url(
         ctx.settings.redis_url,
         key_builder=DefaultKeyBuilder(prefix="fm:fsm", with_destiny=True),
         state_ttl=60 * 60 * 24,
