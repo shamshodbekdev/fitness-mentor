@@ -10,37 +10,7 @@ from app.models import AdminUser, User
 from app.models.enums import AdminRole, PaymentStatus
 from app.services.admin import AdminService
 from app.services.payments import PaymentService, ReceiptIn
-
-PASSWORD = "unit-test-only-password-1"
-
-
-@pytest.fixture
-async def admin_client(app: Any, ctx: AppContext) -> Any:
-    await ctx.redis.flushall()  # isolate login rate limits between tests
-    async with ctx.db.session() as s:
-        await AdminService(s, None, ctx.settings).create_or_reset_web_admin(
-            "root", PASSWORD, AdminRole.SUPERADMIN
-        )
-        await s.commit()
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="https://test") as c:
-        await _login(c, "root", PASSWORD)
-        yield c
-
-
-async def _login(
-    c: httpx.AsyncClient, username: str, password: str, totp: str | None = None
-) -> httpx.Response:
-    page = await c.get("/admin/login")
-    token = re.search(r'name="login_csrf" value="([^"]+)"', page.text).group(1)  # type: ignore[union-attr]
-    data = {"username": username, "password": password, "login_csrf": token}
-    if totp:
-        data["totp"] = totp
-    return await c.post("/admin/login", data=data)
-
-
-def _csrf(html: str) -> str:
-    return re.search(r'"X-CSRF-Token": "([^"]+)"', html).group(1)  # type: ignore[union-attr]
+from tests.conftest import PASSWORD, _csrf, _login
 
 
 async def test_login_required_and_failed_login(app: Any, ctx: AppContext) -> None:

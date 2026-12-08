@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -33,6 +34,8 @@ from app.core.config import Settings, get_settings  # noqa: E402
 from app.core.context import AppContext  # noqa: E402
 from app.core.security import sign_init_data  # noqa: E402
 from app.models import Base, Payment, User  # noqa: E402
+from app.models.enums import AdminRole  # noqa: E402
+from app.services.admin import AdminService  # noqa: E402
 
 
 class RecordingNotifier:
@@ -200,3 +203,35 @@ async def auth(client: httpx.AsyncClient, settings: Settings) -> dict[str, Any]:
 
 def media_root() -> Path:
     return Path(os.environ["MEDIA_ROOT"])
+
+
+PASSWORD = "unit-test-only-password-1"
+
+
+@pytest.fixture
+async def admin_client(app: Any, ctx: AppContext) -> AsyncIterator[httpx.AsyncClient]:
+    await ctx.redis.flushall()  # isolate login rate limits between tests
+    async with ctx.db.session() as s:
+        await AdminService(s, None, ctx.settings).create_or_reset_web_admin(
+            "root", PASSWORD, AdminRole.SUPERADMIN
+        )
+        await s.commit()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="https://test") as c:
+        await _login(c, "root", PASSWORD)
+        yield c
+
+
+async def _login(
+    c: httpx.AsyncClient, username: str, password: str, totp: str | None = None
+) -> httpx.Response:
+    page = await c.get("/admin/login")
+    token = re.search(r'name="login_csrf" value="([^"]+)"', page.text).group(1)  # type: ignore[union-attr]
+    data = {"username": username, "password": password, "login_csrf": token}
+    if totp:
+        data["totp"] = totp
+    return await c.post("/admin/login", data=data)
+
+
+def _csrf(html: str) -> str:
+    return re.search(r'"X-CSRF-Token": "([^"]+)"', html).group(1)  # type: ignore[union-attr]
