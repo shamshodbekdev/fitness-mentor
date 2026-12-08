@@ -13,7 +13,7 @@ install: ## Install backend and webapp dependencies
 	cd $(WEBAPP) && npm ci
 
 dev-api: ## Run API (reload)
-	$(UV) uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+	$(UV) uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8010
 
 dev-bot: ## Run bot in polling mode
 	$(UV) python -m app.bot
