@@ -2,10 +2,35 @@
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+// Preload the fonts used above the fold (Latin for UZ, Cyrillic for RU) to avoid a layout shift on swap.
+const PRELOAD_FONTS = [
+  /inter-latin-wght-normal/,
+  /inter-cyrillic-wght-normal/,
+  /unbounded-latin-700-normal/,
+  /unbounded-cyrillic-700-normal/,
+]
+
+function preloadFonts(): Plugin {
+  return {
+    name: 'preload-fonts',
+    apply: 'build',
+    transformIndexHtml(html, ctx) {
+      const files = Object.keys(ctx.bundle ?? {}).filter(
+        (f) => f.endsWith('.woff2') && PRELOAD_FONTS.some((re) => re.test(f)),
+      )
+      return files.map((f) => ({
+        tag: 'link',
+        attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+        injectTo: 'head' as const,
+      }))
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadFonts()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     port: 5173,
