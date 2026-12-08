@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ _('nav.audit') }}{% endblock %}
+{% block content %}
+<h1 class="mb-6 text-2xl font-bold">{{ _('nav.audit') }}</h1>
+<div class="card overflow-x-auto p-0">
+  <table class="table">
+    <thead><tr><th>{{ _('common.date') }}</th><th>{{ _('audit.admin') }}</th><th>{{ _('audit.channel') }}</th><th>{{ _('audit.action') }}</th><th>{{ _('audit.entity') }}</th><th>IP</th><th>Data</th></tr></thead>
+    <tbody>
+    {% for a, who in rows %}
+      <tr>
+        <td class="text-xs whitespace-nowrap text-muted">{{ a.created_at|dt }}</td>
+        <td>{{ (who.username or who.display_name) if who else '—' }}</td>
+        <td><span class="pill bg-canvas">{{ a.channel }}</span></td>
+        <td class="font-mono text-xs">{{ a.action }}</td>
+        <td class="text-xs">{{ a.entity }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %}</td>
+        <td class="font-mono text-xs">{{ a.ip or '' }}</td>
+        <td class="max-w-80 truncate font-mono text-xs text-muted">{{ a.data|tojson if a.data else '' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="py-8 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/pager.html" %}
+{% endblock %}
