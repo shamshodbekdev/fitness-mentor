@@ -38,7 +38,7 @@ class User(TimestampMixin, Base):
     start_param: Mapped[str | None] = mapped_column(String(64))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    profile: Mapped[UserProfile | None] = relationship(back_populates="user", lazy="noload")
+    profile: Mapped[UserProfile | None] = relationship(back_populates="user", lazy="raise")
 
     @property
     def display_name(self) -> str:

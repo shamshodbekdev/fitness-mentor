@@ -34,7 +34,7 @@ class Goal(TimestampMixin, Base):
     order: Mapped[int] = mapped_column(SmallInteger, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    program: Mapped[Program | None] = relationship(back_populates="goal", lazy="noload")
+    program: Mapped[Program | None] = relationship(back_populates="goal", lazy="raise")
 
 
 class Program(TimestampMixin, Base):
@@ -49,7 +49,7 @@ class Program(TimestampMixin, Base):
 
     goal: Mapped[Goal] = relationship(back_populates="program")
     weeks: Mapped[list[Week]] = relationship(
-        back_populates="program", order_by="Week.number", lazy="noload"
+        back_populates="program", order_by="Week.number", lazy="raise"
     )
 
 
@@ -67,7 +67,7 @@ class Week(TimestampMixin, Base):
 
     program: Mapped[Program] = relationship(back_populates="weeks")
     days: Mapped[list[Day]] = relationship(
-        back_populates="week", order_by="Day.number", lazy="noload"
+        back_populates="week", order_by="Day.number", lazy="raise"
     )
 
 
@@ -83,7 +83,7 @@ class Day(TimestampMixin, Base):
 
     week: Mapped[Week] = relationship(back_populates="days")
     exercises: Mapped[list[Exercise]] = relationship(
-        back_populates="day", order_by="Exercise.order", lazy="noload"
+        back_populates="day", order_by="Exercise.order", lazy="raise"
     )
 
 

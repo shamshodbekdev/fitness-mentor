@@ -18,7 +18,7 @@ class NutritionPlan(TimestampMixin, Base):
     target_kcal: Mapped[int] = mapped_column(Integer, default=0)
 
     days: Mapped[list[PlanDay]] = relationship(
-        back_populates="plan", order_by="PlanDay.number", lazy="noload"
+        back_populates="plan", order_by="PlanDay.number", lazy="raise"
     )
 
 
@@ -34,7 +34,7 @@ class PlanDay(Base):
 
     plan: Mapped[NutritionPlan] = relationship(back_populates="days")
     meals: Mapped[list[Meal]] = relationship(
-        back_populates="day", order_by="Meal.order", lazy="noload"
+        back_populates="day", order_by="Meal.order", lazy="raise"
     )
 
 
@@ -56,7 +56,7 @@ class Meal(Base):
 
     day: Mapped[PlanDay] = relationship(back_populates="meals")
     items: Mapped[list[MealItem]] = relationship(
-        back_populates="meal", order_by="MealItem.order", lazy="noload"
+        back_populates="meal", order_by="MealItem.order", lazy="raise"
     )
 
 
