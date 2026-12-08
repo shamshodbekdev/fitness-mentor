@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.models.enums import FarmaSection, FarmaTier, GoalKind
 from app.services.app_settings import AppSettingsService
+from scripts.seed_data import uz
 from scripts.seed_data.exercises import LIBRARY
 from scripts.seed_data.farma import PLACEHOLDER_RU, PLACEHOLDER_UZ, SECTION_TITLES, TIER_TITLES
 from scripts.seed_data.nutrition import FOODS, PLANS, item_macros
@@ -72,9 +73,9 @@ async def _wipe(session: AsyncSession) -> None:
 async def _seed_program(session: AsyncSession, goal: Goal, tpl: ProgramTpl) -> int:
     program = Program(
         goal_id=goal.id,
-        title_uz=tpl.title_uz,
+        title_uz=uz(tpl.title_uz),
         title_ru=tpl.title_ru,
-        description_uz=tpl.description_uz,
+        description_uz=uz(tpl.description_uz),
         description_ru=tpl.description_ru,
     )
     session.add(program)
@@ -84,7 +85,7 @@ async def _seed_program(session: AsyncSession, goal: Goal, tpl: ProgramTpl) -> i
         week = Week(
             program_id=program.id,
             number=w + 1,
-            title_uz=tpl.week_titles[w][0],
+            title_uz=uz(tpl.week_titles[w][0]),
             title_ru=tpl.week_titles[w][1],
         )
         session.add(week)
@@ -92,7 +93,10 @@ async def _seed_program(session: AsyncSession, goal: Goal, tpl: ProgramTpl) -> i
         days = tpl.days_b if (w >= 2 and tpl.days_b) else tpl.days_a
         for d, day_tpl in enumerate(days):
             day = Day(
-                week_id=week.id, number=d + 1, title_uz=day_tpl.title_uz, title_ru=day_tpl.title_ru
+                week_id=week.id,
+                number=d + 1,
+                title_uz=uz(day_tpl.title_uz),
+                title_ru=day_tpl.title_ru,
             )
             session.add(day)
             await session.flush()
@@ -102,9 +106,9 @@ async def _seed_program(session: AsyncSession, goal: Goal, tpl: ProgramTpl) -> i
                     Exercise(
                         day_id=day.id,
                         order=order,
-                        title_uz=ex.uz,
+                        title_uz=uz(ex.uz),
                         title_ru=ex.ru,
-                        description_uz=ex.tip_uz,
+                        description_uz=uz(ex.tip_uz),
                         description_ru=ex.tip_ru,
                         sets=min(sets + tpl.sets_delta[w], 6) if sets > 1 else sets,
                         reps=reps,
@@ -120,9 +124,9 @@ async def _seed_nutrition(session: AsyncSession, goals: dict[str, Goal]) -> None
     for tpl in PLANS:
         plan = NutritionPlan(
             goal_id=goals[tpl.goal_slug].id,
-            title_uz=tpl.title_uz,
+            title_uz=uz(tpl.title_uz),
             title_ru=tpl.title_ru,
-            description_uz=tpl.description_uz,
+            description_uz=uz(tpl.description_uz),
             description_ru=tpl.description_ru,
             target_kcal=tpl.target_kcal,
         )
@@ -138,7 +142,7 @@ async def _seed_nutrition(session: AsyncSession, goals: dict[str, Goal]) -> None
                 main = Meal(
                     plan_day_id=pday.id,
                     order=order,
-                    name_uz=mtpl.name_uz,
+                    name_uz=uz(mtpl.name_uz),
                     name_ru=mtpl.name_ru,
                     time_hint=mtpl.time_hint,
                 )
@@ -147,7 +151,7 @@ async def _seed_nutrition(session: AsyncSession, goals: dict[str, Goal]) -> None
                 alt = Meal(
                     plan_day_id=pday.id,
                     order=order,
-                    name_uz=mtpl.name_uz,
+                    name_uz=uz(mtpl.name_uz),
                     name_ru=mtpl.name_ru,
                     time_hint=mtpl.time_hint,
                     alternative_of_id=main.id,
@@ -162,7 +166,7 @@ async def _seed_nutrition(session: AsyncSession, goals: dict[str, Goal]) -> None
                             MealItem(
                                 meal_id=meal.id,
                                 order=i,
-                                food_uz=food.uz,
+                                food_uz=uz(food.uz),
                                 food_ru=food.ru,
                                 grams=grams,
                                 kcal=kcal,
@@ -191,9 +195,9 @@ async def seed(force: bool) -> None:
                 goal = Goal(
                     slug=slug,
                     kind=kind,
-                    title_uz=t_uz,
+                    title_uz=uz(t_uz),
                     title_ru=t_ru,
-                    subtitle_uz=s_uz,
+                    subtitle_uz=uz(s_uz),
                     subtitle_ru=s_ru,
                     order=order,
                 )
@@ -207,7 +211,8 @@ async def seed(force: bool) -> None:
             await _seed_nutrition(session, goals)
 
             for order, s in enumerate(SUPPLEMENTS, start=1):
-                session.add(SupplementGuide(order=order, **s._asdict()))
+                fields = {k: uz(v) if k.endswith("_uz") else v for k, v in s._asdict().items()}
+                session.add(SupplementGuide(order=order, **fields))
 
             for section in FarmaSection:
                 for tier in FarmaTier:
@@ -217,9 +222,9 @@ async def seed(force: bool) -> None:
                         FarmaCourse(
                             section=section,
                             tier=tier,
-                            title_uz=f"{s_uz}: {t_uz}",
+                            title_uz=uz(f"{s_uz}: {t_uz}"),
                             title_ru=f"{s_ru}: {t_ru}",
-                            body_uz=PLACEHOLDER_UZ,
+                            body_uz=uz(PLACEHOLDER_UZ),
                             body_ru=PLACEHOLDER_RU,
                             is_published=False,
                         )
