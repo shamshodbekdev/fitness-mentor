@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ _('nav.payments') }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl font-bold">{{ _('nav.payments') }}</h1>
+  <div class="ml-auto flex gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
+    {% for st in ['pending', 'approved', 'rejected', ''] %}
+    <a href="?status={{ st }}" class="rounded-lg px-3 py-1.5 text-sm font-semibold {% if status == st %}bg-ink text-white{% else %}text-muted{% endif %}">
+      {{ _('pay.status.' ~ st) if st else _('common.all') }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+<div class="card overflow-x-auto p-0">
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ _('pay.user') }}</th><th>{{ _('pay.amount') }}</th><th>{{ _('pay.receipt') }}</th><th>{{ _('common.date') }}</th><th>{{ _('common.status') }}</th><th>{{ _('common.actions') }}</th></tr></thead>
+    <tbody>
+      {% for p, u in rows %}{% include "partials/payment_row.html" %}{% else %}
+      <tr><td colspan="7" class="py-10 text-center text-muted">{{ _('common.empty') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/pager.html" %}
+{% endblock %}

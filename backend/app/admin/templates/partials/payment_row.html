@@ -1,0 +1,32 @@
+<tr id="pay-{{ p.id }}">
+  <td class="font-mono text-xs">{{ p.id }}{% if p.mode == 'demo' %} <span class="pill bg-amber-100 text-amber-800">DEMO</span>{% endif %}</td>
+  <td><a class="font-semibold hover:underline" href="/admin/users/{{ u.id }}">{{ u.display_name }}</a><div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
+  <td class="tabular-nums">{{ p.amount|money }}</td>
+  <td>
+    {% for r in p.receipts %}
+      {% if r.storage_key %}
+        {% if r.mime.startswith('image/') %}
+        <a href="/admin/payments/receipt/{{ r.id }}" target="_blank" rel="noopener"><img src="/admin/payments/receipt/{{ r.id }}" alt="receipt" loading="lazy" class="h-14 w-14 rounded-lg object-cover ring-1 ring-line"></a>
+        {% else %}<a class="text-sm font-semibold underline" href="/admin/payments/receipt/{{ r.id }}" target="_blank" rel="noopener">PDF</a>{% endif %}
+      {% endif %}
+    {% endfor %}
+  </td>
+  <td class="text-xs text-muted">{{ p.created_at|dt }}</td>
+  <td>
+    {% set colors = {'pending': 'bg-amber-100 text-amber-800', 'approved': 'bg-lime-100 text-lime-800', 'rejected': 'bg-red-100 text-red-700', 'cancelled': 'bg-gray-100 text-gray-600'} %}
+    <span class="pill {{ colors[p.status.value] }}">{{ _('pay.status.' ~ p.status.value) }}</span>
+    {% if p.reject_reason %}<div class="mt-1 max-w-48 text-xs text-muted">{{ p.reject_reason }}</div>{% endif %}
+  </td>
+  <td>
+    {% if p.status.value == 'pending' %}
+    <div class="flex flex-wrap items-center gap-2">
+      <button class="btn btn-primary" hx-post="/admin/payments/{{ p.id }}/decide" hx-vals='{"action": "approve"}' hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">{{ _('pay.approve') }}</button>
+      <form class="flex gap-1" hx-post="/admin/payments/{{ p.id }}/decide" hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">
+        <input type="hidden" name="action" value="reject">
+        <input class="input w-40" name="reason" placeholder="{{ _('pay.reason') }}" required maxlength="500">
+        <button class="btn btn-ghost">{{ _('pay.reject') }}</button>
+      </form>
+    </div>
+    {% else %}<span class="text-xs text-muted">{{ p.decided_at|dt }}</span>{% endif %}
+  </td>
+</tr>

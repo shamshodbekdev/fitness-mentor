@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ u.display_name }}{% endblock %}
+{% block content %}
+<a href="/admin/users" class="text-sm text-muted hover:underline">← {{ _('nav.users') }}</a>
+<div class="mt-3 mb-6 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl font-bold">{{ u.display_name }}</h1>
+  <span class="text-muted">{% if u.username %}@{{ u.username }} · {% endif %}TG {{ u.tg_id }} · ID {{ u.id }}</span>
+</div>
+<div class="grid gap-4 lg:grid-cols-3">
+  <div class="card lg:col-span-1" id="user-actions">{% include "partials/user_actions.html" %}</div>
+  <div class="card lg:col-span-2">
+    <h2 class="mb-3 font-semibold">{{ _('users.profile') }}</h2>
+    {% if profile %}
+    <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+      {% for k, v in [('goal', profile.goal_slug), ('sex', profile.sex.value if profile.sex else '—'), ('age', profile.age), ('height', profile.height_cm), ('weight', profile.weight_kg), ('activity', profile.activity.value if profile.activity else '—'), ('kcal', profile.target_kcal), ('P/F/C', '%s/%s/%s'|format(profile.protein_g, profile.fat_g, profile.carbs_g))] %}
+      <div class="rounded-lg bg-canvas p-3"><dt class="text-xs text-muted uppercase">{{ k }}</dt><dd class="font-semibold">{{ v if v is not none else '—' }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% else %}<p class="text-sm text-muted">{{ _('common.empty') }}</p>{% endif %}
+    {% if weights %}
+    <h3 class="mt-5 mb-2 text-sm font-semibold">{{ _('users.weight') }}</h3>
+    <div class="flex flex-wrap gap-2 text-xs">{% for w in weights %}<span class="pill bg-canvas">{{ w.logged_on.strftime('%d.%m') }} · {{ w.weight_kg }} kg</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+</div>
+<div class="card mt-4 overflow-x-auto p-0">
+  <h2 class="px-5 pt-5 font-semibold">{{ _('users.payments') }}</h2>
+  <table class="table mt-3">
+    <thead><tr><th>#</th><th>{{ _('pay.amount') }}</th><th>{{ _('common.status') }}</th><th>{{ _('common.date') }}</th></tr></thead>
+    <tbody>{% for p in payments %}<tr><td>{{ p.id }}</td><td>{{ p.amount|money }}</td><td>{{ _('pay.status.' ~ p.status.value) }}{% if p.reject_reason %} — <span class="text-muted">{{ p.reject_reason }}</span>{% endif %}</td><td class="text-xs text-muted">{{ p.created_at|dt }}</td></tr>{% else %}<tr><td colspan="4" class="py-6 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

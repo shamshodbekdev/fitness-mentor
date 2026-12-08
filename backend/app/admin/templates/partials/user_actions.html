@@ -1,0 +1,15 @@
+<div id="user-actions-inner">
+  <dl class="space-y-2 text-sm">
+    <div class="flex justify-between"><dt class="text-muted">{{ _('users.access') }}</dt><dd>{% if paid %}<span class="pill bg-lime-100 text-lime-800">{{ _('users.paid') }}</span>{% else %}<span class="pill bg-gray-100 text-gray-600">{{ _('users.unpaid') }}</span>{% endif %}</dd></div>
+    <div class="flex justify-between"><dt class="text-muted">{{ _('users.banned') }}</dt><dd>{{ _('common.yes') if u.is_banned else _('common.no') }}</dd></div>
+    <div class="flex justify-between"><dt class="text-muted">{{ _('users.progress') }}</dt><dd class="font-semibold">{{ done }}</dd></div>
+    <div class="flex justify-between"><dt class="text-muted">{{ _('users.lang') }}</dt><dd class="uppercase">{{ u.lang.value }}</dd></div>
+    <div class="flex justify-between"><dt class="text-muted">{{ _('users.joined') }}</dt><dd>{{ u.created_at|dt }}</dd></div>
+  </dl>
+  {% if admin.can('admin') %}
+  <div class="mt-5 grid gap-2">
+    <button class="btn {% if paid %}btn-ghost{% else %}btn-primary{% endif %}" hx-post="/admin/users/{{ u.id }}/action" hx-vals='{"action": "{{ 'revoke' if paid else 'grant' }}"}' hx-target="#user-actions-inner" hx-swap="outerHTML">{{ _('users.revoke') if paid else _('users.grant') }}</button>
+    <button class="btn {% if u.is_banned %}btn-ghost{% else %}btn-danger{% endif %}" hx-post="/admin/users/{{ u.id }}/action" hx-vals='{"action": "{{ 'unban' if u.is_banned else 'ban' }}"}' hx-target="#user-actions-inner" hx-swap="outerHTML">{{ _('users.unban') if u.is_banned else _('users.ban') }}</button>
+  </div>
+  {% endif %}
+</div>

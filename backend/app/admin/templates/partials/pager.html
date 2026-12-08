@@ -1,0 +1,8 @@
+{% if pages > 1 %}
+<div class="mt-4 flex items-center justify-end gap-2 text-sm">
+  {% set qs = request.query_params %}
+  {% if page > 1 %}<a class="btn btn-ghost" href="?{% for k, v in qs.items() if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endfor %}page={{ page - 1 }}">{{ _('common.prev') }}</a>{% endif %}
+  <span class="text-muted">{{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-ghost" href="?{% for k, v in qs.items() if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endfor %}page={{ page + 1 }}">{{ _('common.next') }}</a>{% endif %}
+</div>
+{% endif %}
