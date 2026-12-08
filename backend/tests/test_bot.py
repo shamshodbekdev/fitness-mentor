@@ -268,7 +268,11 @@ async def test_admin_broadcast_wizard_enqueues_job(
     await coach.send("bad button format")
     await coach.send("Ochish | https://example.com/app")
     await coach.click("bc:seg:all", message=coach.chat.messages[-1])
-    preview = [m for m in coach.chat.messages if "Yangi dastur" in (m.text or m.caption or "") and m.from_user and m.from_user.is_bot]
+    preview = [
+        m
+        for m in coach.chat.messages
+        if "Yangi dastur" in (m.text or m.caption or "") and m.from_user and m.from_user.is_bot
+    ]
     assert preview, "preview message was sent"
     await coach.click("bc:send", message=coach.chat.messages[-1])
     assert jobs and jobs[0][0] == "run_broadcast"
