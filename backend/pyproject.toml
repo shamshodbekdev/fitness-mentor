@@ -1,0 +1,83 @@
+[project]
+name = "fitness-mentor"
+version = "0.1.0"
+description = "Telegram bot and Mini App backend for a personal fitness trainer"
+readme = "../README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+dependencies = [
+  "aiogram>=3.15,<4",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "redis>=5.2",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "structlog>=24.4",
+  "pyjwt>=2.10",
+  "bcrypt>=4.2",
+  "pyotp>=2.9",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.18",
+  "arq>=0.26",
+  "pillow>=11.0",
+  "imagehash>=4.3",
+  "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = [
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "fakeredis>=2.26",
+  "pre-commit>=4.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["."]
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "SIM", "RUF", "ASYNC", "PL", "C4", "PT", "RET", "TID"]
+ignore = ["PLR0913", "PLR2004", "S101", "RUF001", "RUF002", "RUF003", "PLR0911", "PLR0912"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PLR", "PT011"]
+"scripts/**" = ["S603", "S607", "T201"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["imagehash.*", "arq.*", "pyotp.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = true
