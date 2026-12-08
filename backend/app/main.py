@@ -8,11 +8,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health, media
+from app.api import health, media, webhook
 from app.api.errors import install_error_handlers
 from app.api.middleware import SecurityHeadersMiddleware
 from app.api.v1.router import router as v1_router
-from app.core.config import Settings, get_settings
+from app.bot.factory import (
+    attach_bot,
+    build_dispatcher,
+    make_error_reporter,
+    setup_bot_profile,
+    setup_webhook,
+)
+from app.core.config import BotMode, Settings, get_settings
 from app.core.context import AppContext
 from app.core.logging import get_logger, setup_logging
 from app.core.redis import build_redis
@@ -64,12 +71,29 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
 
 
 def _mount_optional(app: FastAPI, settings: Settings) -> None:
-    """Hook for routers that depend on optional subsystems (bot webhook, admin panel)."""
+    app.include_router(webhook.router)
 
 
 async def _startup_hooks(app: FastAPI, ctx: AppContext) -> None:
-    return None
+    if ctx.bot is not None:  # injected by tests
+        return
+    try:
+        await attach_bot(ctx)
+    except Exception:
+        log.exception("bot_attach_failed")  # API keeps serving; notifications are skipped
+        return
+    assert ctx.bot is not None
+    ctx.dispatcher = build_dispatcher(ctx)
+    app.state.error_reporter = make_error_reporter(ctx)
+    if ctx.settings.bot_mode is BotMode.WEBHOOK:
+        lock = await ctx.redis.set("fm:lock:bot_setup", "1", ex=60, nx=True)
+        if lock:  # only one worker process talks to setWebhook/setMyCommands
+            try:
+                await setup_bot_profile(ctx.bot, ctx.settings)
+                await setup_webhook(ctx.bot, ctx.settings)
+            except Exception:
+                log.exception("bot_setup_failed")
 
 
 async def _shutdown_hooks(app: FastAPI, ctx: AppContext) -> None:
-    return None
+    await webhook.drain()

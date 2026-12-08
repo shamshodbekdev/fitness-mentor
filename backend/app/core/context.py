@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from arq import create_pool
+from arq.connections import ArqRedis, RedisSettings
 from redis.asyncio import Redis
 
 from app.core.config import Settings
@@ -28,6 +30,13 @@ class AppContext:
     bot: Bot | None = None
     dispatcher: Dispatcher | None = None
     bot_username: str = "bot"
+    arq: ArqRedis | None = None
+
+    async def enqueue(self, job: str, *args: object, job_id: str | None = None) -> None:
+        """Queue a background job for ``fitness-worker`` (arq on our Redis)."""
+        if self.arq is None:
+            self.arq = await create_pool(RedisSettings.from_dsn(self.settings.redis_url))
+        await self.arq.enqueue_job(job, *args, _job_id=job_id)
 
     @classmethod
     def build(cls, settings: Settings, redis: Redis) -> AppContext:
@@ -40,6 +49,8 @@ class AppContext:
         )
 
     async def close(self) -> None:
+        if self.arq is not None:
+            await self.arq.aclose()
         if self.bot is not None:
             await self.bot.session.close()
         await self.redis.aclose()
