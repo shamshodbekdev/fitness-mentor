@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { setChromeColor, telegramIsDark } from '@/lib/telegram'
+import { onTelegramThemeChange, setChromeColor, telegramIsDark } from '@/lib/telegram'
 import { resolvedTheme, useAppStore } from '@/store/app'
 
 export function ThemeSync() {
@@ -12,7 +12,11 @@ export function ThemeSync() {
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
     const onChange = () => setSystemDark(telegramIsDark())
     mq?.addEventListener('change', onChange)
-    return () => mq?.removeEventListener('change', onChange)
+    const offTg = onTelegramThemeChange(onChange)
+    return () => {
+      mq?.removeEventListener('change', onChange)
+      offTg()
+    }
   }, [setSystemDark])
 
   useEffect(() => {

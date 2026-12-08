@@ -56,7 +56,14 @@ export async function initTelegram(): Promise<void> {
 
 declare global {
   interface Window {
-    Telegram?: { WebApp?: { initData?: string } }
+    Telegram?: {
+      WebApp?: {
+        initData?: string
+        colorScheme?: 'light' | 'dark'
+        onEvent?: (event: string, cb: () => void) => void
+        offEvent?: (event: string, cb: () => void) => void
+      }
+    }
   }
 }
 
@@ -76,10 +83,21 @@ export function initData(): string {
   )
 }
 
+/** Telegram's colour scheme → SDK theme params (only when mounted) → OS preference. */
 export function telegramIsDark(): boolean {
-  const fromSdk = safe(() => themeParams.isDark())
-  if (typeof fromSdk === 'boolean') return fromSdk
+  const scheme = window.Telegram?.WebApp?.colorScheme
+  if (scheme) return scheme === 'dark'
+  if (safe(() => themeParams.isMounted())) {
+    const fromSdk = safe(() => themeParams.isDark())
+    if (typeof fromSdk === 'boolean') return fromSdk
+  }
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true
+}
+
+export function onTelegramThemeChange(cb: () => void): () => void {
+  const wa = window.Telegram?.WebApp
+  wa?.onEvent?.('themeChanged', cb)
+  return () => wa?.offEvent?.('themeChanged', cb)
 }
 
 export function setChromeColor(hex: `#${string}`): void {
