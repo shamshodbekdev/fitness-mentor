@@ -15,6 +15,7 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.types import FSInputFile
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.keyboards.admin import button_markup
@@ -117,8 +118,10 @@ async def run_broadcast(ctx: AppContext, broadcast_id: int) -> dict[str, int]:
             if time.monotonic() - last_report > REPORT_EVERY:
                 await _report(bot, b, report_lang, final=False)
                 last_report = time.monotonic()
-            refreshed = await repo.get(b.id)
-            if refreshed is not None and refreshed.status is BroadcastStatus.CANCELLED:
+            # Read the column directly: the identity map would hide a cancellation made elsewhere.
+            current = await s.scalar(select(Broadcast.status).where(Broadcast.id == b.id))
+            if current is BroadcastStatus.CANCELLED:
+                b.status = BroadcastStatus.CANCELLED
                 break
         if b.status is BroadcastStatus.RUNNING:
             b.status = BroadcastStatus.DONE
