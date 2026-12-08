@@ -54,6 +54,7 @@ ignore = ["N818", "PLR0917", "PLR0913", "PLR2004", "S101", "RUF001", "RUF002", "
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "PLR", "PT011"]
 "scripts/**" = ["S603", "S607", "T201"]
+"app/i18n/**" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
