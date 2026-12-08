@@ -40,8 +40,9 @@ test: ## Run all tests
 	$(UV) pytest
 	cd $(WEBAPP) && npm test
 
-cov: ## Backend tests with coverage report
+cov: ## Backend tests with coverage report (+ 80% gate on core logic)
 	$(UV) pytest --cov --cov-report=term-missing
+	$(UV) coverage report --include="app/services/*,app/payments/*,app/core/security.py" --fail-under=80
 
 migrate: ## Apply DB migrations
 	$(UV) alembic upgrade head
