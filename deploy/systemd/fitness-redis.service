@@ -1,0 +1,28 @@
+[Unit]
+Description=Fitness Mentor - dedicated Redis (127.0.0.1:6381)
+After=network.target
+
+[Service]
+Type=notify
+User=fitness
+Group=fitness
+ExecStart=/usr/bin/redis-server /opt/fitness-mentor/deploy/redis/fitness-redis.conf
+ExecStop=/bin/kill -s TERM $MAINPID
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=10240
+TimeoutStartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/fitness-mentor/redis
+
+[Install]
+WantedBy=multi-user.target
