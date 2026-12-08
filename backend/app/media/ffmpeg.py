@@ -28,12 +28,12 @@ def ffmpeg_bin(name: str = "ffmpeg") -> str:
     return found
 
 
-async def _run(*args: str, timeout: float = 600) -> bytes:
+async def _run(*args: str, limit_seconds: float = 600) -> bytes:
     proc = await asyncio.create_subprocess_exec(
         *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
     )
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=limit_seconds)
     except TimeoutError as exc:
         proc.kill()
         raise FFmpegError("ffmpeg timed out") from exc
@@ -52,7 +52,7 @@ async def probe(path: Path) -> ProbeResult:
         "-show_format",
         "-show_streams",
         str(path),
-        timeout=60,
+        limit_seconds=60,
     )
     data = json.loads(out or b"{}")
     video = next((s for s in data.get("streams", []) if s.get("codec_type") == "video"), None)
@@ -86,7 +86,7 @@ async def make_poster(video: Path, poster: Path, at_seconds: float = 1.0) -> Non
         "-quality",
         "78",
         str(poster),
-        timeout=60,
+        limit_seconds=60,
     )
 
 
@@ -104,5 +104,5 @@ async def faststart(src: Path, dst: Path) -> None:
         "-movflags",
         "+faststart",
         str(dst),
-        timeout=600,
+        limit_seconds=600,
     )
