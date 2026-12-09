@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 import pyotp
 import pytest
+from sqlalchemy import update
 
 from app.core.context import AppContext
 from app.models import AdminUser, User
@@ -255,4 +256,10 @@ async def test_bootstrap_code_is_single_use(ctx: AppContext) -> None:
         )
         with pytest.raises(Forbidden):
             await svc.redeem_bootstrap(222, "B", "bootstrap-test-code")
+        # Other tests create superadmins too: keep only this one active for the check.
+        await s.execute(
+            update(AdminUser)
+            .where(AdminUser.tg_id.is_not(None), AdminUser.tg_id != 111)
+            .values(is_active=False)
+        )
         assert await svc.error_chat_id() == 111

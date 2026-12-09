@@ -25,6 +25,7 @@ os.environ.setdefault("MEDIA_SIGNING_KEY", "test-media-key-test-media-key-000000
 os.environ.setdefault("ADMIN_SESSION_SECRET", "test-session-test-session-0000000000000001")
 os.environ["ADMIN_BOOTSTRAP_CODE"] = "bootstrap-test-code"
 os.environ["ADMIN_IDS"] = ""
+os.environ["SUPERADMIN_IDS"] = ""
 
 import httpx  # noqa: E402
 from sqlalchemy import text  # noqa: E402

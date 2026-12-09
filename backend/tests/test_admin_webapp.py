@@ -55,7 +55,9 @@ async def test_entry_page_loads_telegram_script(web: httpx.AsyncClient) -> None:
     r = await web.get("/admin/tg")
     assert r.status_code == 200
     assert "telegram.org/js/telegram-web-app.js" in r.text
-    assert "/admin/tg/auth" in r.text
+    assert "/admin/static/js/tg-login.js" in r.text
+    js = await web.get("/admin/static/js/tg-login.js")
+    assert js.status_code == 200 and "/admin/tg/auth" in js.text
     assert "x-frame-options" not in r.headers  # web.telegram.org embeds WebApps in an iframe
     assert "https://web.telegram.org" in r.headers["content-security-policy"]
 
@@ -216,3 +218,22 @@ async def test_superadmin_ids_sync_and_cannot_be_demoted(
     # A pinned superadmin can log in through the WebApp right away.
     async with ctx.db.session() as s:
         assert (await AdminService(s, ctx.redis, settings).admin_for_tg(pinned_new)) is not None
+
+
+def test_admin_templates_have_no_inline_javascript() -> None:
+    """Production CSP is script-src 'self' https://telegram.org: inline code would be blocked."""
+    import re
+    from pathlib import Path
+
+    import app.admin
+
+    inline = re.compile(
+        r'<script(?![^>]*\b(?:src=|type="application/json"))[^>]*>|\son[a-z]+=', re.I
+    )
+    root = Path(app.admin.__file__).parent / "templates"
+    offenders = [
+        f"{path.relative_to(root)}: {m.group(0)}"
+        for path in root.rglob("*.html")
+        for m in inline.finditer(path.read_text())
+    ]
+    assert offenders == []
