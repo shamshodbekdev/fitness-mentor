@@ -9,18 +9,27 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.security import hash_password, verify_password, verify_totp
+from app.core.logging import get_logger
+from app.core.security import (
+    InitDataError,
+    hash_password,
+    validate_init_data,
+    verify_password,
+    verify_totp,
+)
 from app.models import AdminUser, User
 from app.models.enums import AdminRole, GrantSource
 from app.repositories.admin import AdminRepository, AuditRepository
 from app.repositories.settings import SettingsRepository
 from app.repositories.users import UserRepository
 from app.services.access import AccessService
-from app.services.errors import Forbidden, NotFound, RateLimited
+from app.services.errors import Forbidden, Invalid, NotFound, RateLimited
 from app.services.rate_limit import RateLimiter
 
 ROLE_RANK = {AdminRole.MODERATOR: 1, AdminRole.ADMIN: 2, AdminRole.SUPERADMIN: 3}
 BOOTSTRAP_FLAG = "admin_bootstrap_used"
+INIT_DATA_SEEN = "fm:adm:tginit:"
+log = get_logger("admin")
 
 
 def has_role(admin: AdminUser, minimum: AdminRole) -> bool:
@@ -31,6 +40,14 @@ def has_role(admin: AdminUser, minimum: AdminRole) -> bool:
 class LoginResult:
     admin: AdminUser | None
     needs_totp: bool = False
+
+
+class WebAppLoginDenied(Forbidden):
+    """Telegram WebApp login refused; ``reason`` is for logs and tests, never shown to users."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__("webapp_login_denied")
+        self.reason = reason
 
 
 class AdminService:
@@ -44,13 +61,78 @@ class AdminService:
 
     # --- bot admins ------------------------------------------------------------------------
 
+    def is_pinned(self, admin: AdminUser) -> bool:
+        """SUPERADMIN_IDS always win: these admins cannot be demoted or deactivated."""
+        return admin.tg_id is not None and admin.tg_id in self.settings.superadmin_ids
+
+    async def sync_superadmins(self) -> list[AdminUser]:
+        admins = [await self.repo.upsert_superadmin(i) for i in self.settings.superadmin_ids]
+        await self.session.flush()
+        return admins
+
     async def admin_for_tg(self, tg_id: int, first_name: str = "") -> AdminUser | None:
         admin = await self.repo.by_tg_id(tg_id)
-        if admin is None and tg_id in self.settings.admin_ids:
-            admin = await self.repo.add(
-                AdminUser(role=AdminRole.SUPERADMIN, tg_id=tg_id, display_name=first_name)
-            )
+        pinned = tg_id in self.settings.superadmin_ids
+        if pinned and (admin is None or admin.role is not AdminRole.SUPERADMIN):
+            admin = await self.repo.upsert_superadmin(tg_id)
+        if admin is not None and first_name and admin.display_name in ("", str(tg_id)):
+            admin.display_name = first_name[:128]
         return admin
+
+    def check_change(self, target: AdminUser, *, role: AdminRole, active: bool) -> None:
+        if self.is_pinned(target) and (role is not AdminRole.SUPERADMIN or not active):
+            raise Invalid("superadmin_pinned")
+
+    async def webapp_login(self, raw: str, ip: str, user_agent: str) -> AdminUser:
+        """Log an admin in with Telegram WebApp ``initData`` (Telegram identity is the factor).
+
+        Order matters: the signature is checked first, then the hash is burned (one-time use
+        within its validity window) before the admin lookup, so a replay never gets further.
+        """
+        if self.redis is not None and not await RateLimiter(self.redis).hit(
+            f"tglogin:ip:{ip}", 20, 900
+        ):
+            raise RateLimited()
+        max_age = self.settings.admin_init_data_max_age_seconds
+        try:
+            data = validate_init_data(
+                raw, self.settings.bot_token.get_secret_value(), max_age_seconds=max_age
+            )
+        except InitDataError as exc:
+            log.info("webapp_login_invalid", reason=str(exc), ip=ip)
+            raise WebAppLoginDenied("invalid") from exc
+        tg_id = data.user.id
+        meta = {"telegram_id": tg_id, "user_agent": user_agent[:256]}
+        if self.redis is not None:
+            fresh = await self.redis.set(f"{INIT_DATA_SEEN}{data.hash}", tg_id, ex=max_age, nx=True)
+            if not fresh:
+                await self._audit_denied(meta, "replay", ip)
+                raise WebAppLoginDenied("replay")
+        admin = await self.admin_for_tg(tg_id, data.user.first_name)
+        if admin is None or not admin.is_active:
+            await self._audit_denied(meta, "not_admin", ip)
+            raise WebAppLoginDenied("not_admin")
+        await self.repo.touch_login(admin.id)
+        await self.audit.add(
+            admin_id=admin.id,
+            action="admin.login_webapp",
+            entity="admin",
+            entity_id=admin.id,
+            data=meta,
+            channel="webapp",
+            ip=ip,
+        )
+        return admin
+
+    async def _audit_denied(self, meta: dict[str, object], reason: str, ip: str) -> None:
+        await self.audit.add(
+            admin_id=None,
+            action="admin.login_webapp_denied",
+            entity="admin",
+            data={**meta, "reason": reason},
+            channel="webapp",
+            ip=ip,
+        )
 
     async def redeem_bootstrap(self, tg_id: int, display_name: str, code: str) -> AdminUser:
         if self.redis is not None and not await RateLimiter(self.redis).hit(

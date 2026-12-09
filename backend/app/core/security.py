@@ -42,6 +42,7 @@ class InitData:
     auth_date: int
     start_param: str | None
     query_id: str | None
+    hash: str = ""
 
 
 def validate_init_data(
@@ -93,6 +94,7 @@ def validate_init_data(
         auth_date=auth_date,
         start_param=pairs.get("start_param") or None,
         query_id=pairs.get("query_id") or None,
+        hash=received_hash,
     )
 
 

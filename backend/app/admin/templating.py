@@ -11,6 +11,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.admin.i18n import admin_lang, gettext
+from app.admin.session import is_webapp
 
 TEMPLATES = Path(__file__).parent / "templates"
 TASHKENT = ZoneInfo("Asia/Tashkent")
@@ -29,11 +30,13 @@ def _context(request: Request) -> dict[str, Any]:
     lang = admin.lang if admin else admin_lang(request)
     return {
         "_": lambda key: gettext(lang, key),
+        "_t": gettext,
         "lang": lang,
         "admin": admin,
         "csrf": admin.session.csrf if admin else "",
         "app_name": request.app.state.ctx.settings.app_name,
         "path": request.url.path,
+        "in_tg": is_webapp(request) or request.url.path == "/admin/tg",
     }
 
 

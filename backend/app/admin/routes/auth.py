@@ -7,7 +7,16 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.admin.i18n import admin_lang, gettext
-from app.admin.session import COOKIE, SESSION_TTL, create_session, destroy_session, load_session
+from app.admin.session import (
+    COOKIE,
+    LANG_COOKIE,
+    WEBAPP_COOKIE,
+    create_session,
+    destroy_session,
+    is_webapp,
+    load_session,
+    set_admin_cookie,
+)
 from app.admin.templating import templates
 from app.api.deps import Ctx, Session, client_ip
 from app.core.security import random_token
@@ -77,16 +86,9 @@ async def login(
         return _login_page(request, error=gettext(lang, "login.failed"), username=username)
     s = await create_session(ctx.redis, result.admin.id)
     resp = RedirectResponse("/admin/", status_code=303)
-    resp.set_cookie(
-        COOKIE,
-        s.token,
-        max_age=SESSION_TTL,
-        httponly=True,
-        samesite="strict",
-        secure=ctx.settings.is_prod,
-        path="/admin",
-    )
+    set_admin_cookie(resp, COOKIE, s.token, secure=ctx.settings.is_prod, webapp=False)
     resp.delete_cookie(LOGIN_CSRF, path="/admin")
+    resp.delete_cookie(WEBAPP_COOKIE, path="/admin")
     return resp
 
 
@@ -96,19 +98,27 @@ async def logout(request: Request, ctx: Ctx) -> Response:
     form = await request.form()
     if s and hmac.compare_digest(str(form.get("csrf", "")), s.csrf):
         await destroy_session(ctx.redis, s.token)
-    resp = RedirectResponse("/admin/login", status_code=303)
+    resp = RedirectResponse(
+        "/admin/tg?out=1" if is_webapp(request) else "/admin/login", status_code=303
+    )
     resp.delete_cookie(COOKIE, path="/admin")
     return resp
 
 
 @router.get("/lang/{lang}")
-async def set_lang(lang: str, request: Request) -> Response:
+async def set_lang(lang: str, request: Request, ctx: Ctx) -> Response:
     back = request.headers.get("referer") or "/admin/"
     if not back.startswith(str(request.base_url)):
         back = "/admin/"
     resp = RedirectResponse(back, status_code=303)
     if lang in {"uz", "ru"}:
-        resp.set_cookie(
-            "fm_admin_lang", lang, max_age=3600 * 24 * 365, samesite="strict", path="/admin"
+        set_admin_cookie(
+            resp,
+            LANG_COOKIE,
+            lang,
+            secure=ctx.settings.is_prod,
+            webapp=is_webapp(request),
+            httponly=False,
+            max_age=3600 * 24 * 365,
         )
     return resp

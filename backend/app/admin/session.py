@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Form, Request
+from fastapi.responses import Response
 from redis.asyncio import Redis
 
 from app.admin.i18n import admin_lang
@@ -21,6 +22,8 @@ from app.services.admin import has_role
 from app.services.errors import DomainError
 
 COOKIE = "fm_admin"
+WEBAPP_COOKIE = "fm_admin_tg"  # non-secret marker: this browser is a Telegram WebApp
+LANG_COOKIE = "fm_admin_lang"
 SESSION_TTL = 60 * 60 * 12
 PENDING_TOTP_TTL = 300
 
@@ -70,6 +73,42 @@ async def load_session(redis: Redis, token: str | None) -> AdminSession | None:
 
 async def destroy_session(redis: Redis, token: str) -> None:
     await redis.delete(_key(token))
+
+
+def set_admin_cookie(
+    resp: Response,
+    name: str,
+    value: str,
+    *,
+    secure: bool,
+    webapp: bool,
+    httponly: bool = True,
+    max_age: int = SESSION_TTL,
+) -> None:
+    """Browser logins get SameSite=Strict; Telegram WebApp logins need SameSite=None
+    (web.telegram.org frames the page) and a partitioned cookie for third-party contexts.
+    CSRF tokens still protect every state-changing request."""
+    cross_site = webapp and secure
+    resp.set_cookie(
+        name,
+        value,
+        max_age=max_age,
+        httponly=httponly,
+        samesite="none" if cross_site else ("lax" if webapp else "strict"),
+        secure=secure,
+        path="/admin",
+    )
+    if cross_site:
+        # Starlette only emits "Partitioned" on Python 3.14+, so append it to our header.
+        for i in range(len(resp.raw_headers) - 1, -1, -1):
+            key, raw = resp.raw_headers[i]
+            if key == b"set-cookie" and raw.startswith(f"{name}=".encode()):
+                resp.raw_headers[i] = (key, raw + b"; Partitioned")
+                break
+
+
+def is_webapp(request: Request) -> bool:
+    return request.cookies.get(WEBAPP_COOKIE) == "1"
 
 
 @dataclass(slots=True)

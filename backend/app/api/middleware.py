@@ -28,6 +28,12 @@ CSP = (
 )
 
 
+# The admin panel opens as a Telegram WebApp too: web.telegram.org embeds it in an iframe.
+ADMIN_FRAME_ANCESTORS = (
+    "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org"
+)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
@@ -45,7 +51,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if request.url.path.startswith("/admin"):
-            h.setdefault("X-Frame-Options", "DENY")
+            h.setdefault("Content-Security-Policy", ADMIN_FRAME_ANCESTORS)
         if request.url.path.startswith("/api/"):
             h.setdefault("Cache-Control", "no-store")
         if elapsed > 1000:

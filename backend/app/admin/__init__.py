@@ -20,8 +20,9 @@ from app.admin.routes import (
     settings,
     uploads,
     users,
+    webapp,
 )
-from app.admin.session import AdminAuthRequired, AdminForbidden, CsrfFailed
+from app.admin.session import AdminAuthRequired, AdminForbidden, CsrfFailed, is_webapp
 from app.admin.templating import templates
 from app.services.errors import DomainError
 
@@ -32,6 +33,7 @@ def build_router() -> APIRouter:
     router = APIRouter(prefix="/admin", include_in_schema=False)
     for module in (
         auth,
+        webapp,
         dashboard,
         payments,
         users,
@@ -52,9 +54,10 @@ def install_admin(app: FastAPI) -> None:
 
     @app.exception_handler(AdminAuthRequired)
     async def _login_required(request: Request, exc: AdminAuthRequired) -> Response:
+        target = "/admin/tg" if is_webapp(request) else "/admin/login"
         if request.headers.get("hx-request"):
-            return Response(status_code=204, headers={"HX-Redirect": "/admin/login"})
-        return RedirectResponse("/admin/login", status_code=303)
+            return Response(status_code=204, headers={"HX-Redirect": target})
+        return RedirectResponse(target, status_code=303)
 
     async def _error(request: Request, key: str, status: int) -> Response:
         message = gettext(admin_lang(request), key)
