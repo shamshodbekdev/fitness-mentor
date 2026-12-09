@@ -53,7 +53,7 @@ async def test_login_required_and_failed_login(app: Any, ctx: AppContext) -> Non
 async def test_pages_render(admin_client: httpx.AsyncClient, path: str) -> None:
     r = await admin_client.get(path)
     assert r.status_code == 200, r.text[:500]
-    assert r.headers.get("x-frame-options") == "DENY"
+    assert "frame-ancestors" in r.headers.get("content-security-policy", "")
 
 
 async def test_csrf_enforced(admin_client: httpx.AsyncClient) -> None:

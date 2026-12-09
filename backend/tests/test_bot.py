@@ -9,10 +9,12 @@ import pytest
 from aiogram import Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.test import Blueprint, BotTestEnvironment, detach_router
+from aiogram.types import BotCommandScopeChat, BotCommandScopeDefault
 from PIL import Image, ImageDraw
 from sqlalchemy import select, update
 
-from app.bot.factory import build_dispatcher
+from app.bot.commands import sync_admin_scopes
+from app.bot.factory import build_dispatcher, setup_bot_profile
 from app.bot.handlers import admin as admin_handlers
 from app.bot.handlers import user as user_handlers
 from app.bot.notifier import BotNotifier
@@ -310,3 +312,47 @@ async def test_admin_find_user_grant_and_ban(env: BotTestEnvironment, bot_ctx: A
     card = next(m for m in coach.chat.messages if m.message_id == card.message_id)
     await coach.click(f"usr:unban:{user.id}", message=card)
     assert not (await _db_user(bot_ctx, CUSTOMER_ID)).is_banned
+
+
+async def test_panel_command_only_for_admins(env: BotTestEnvironment, bot_ctx: AppContext) -> None:
+    customer = env.user(CUSTOMER_ID).in_(CUSTOMER_ID)
+    coach = env.user(ADMIN_ID).in_(ADMIN_ID)
+    await customer.send("/language")
+    await customer.click("lang:ru")
+    before = len(_texts(customer.chat))
+    await customer.send("/panel")
+    assert len(_texts(customer.chat)) == before  # unknown command: no reply, no hint
+
+    await coach.send("/panel")
+    reply = [m for m in coach.chat.messages if m.text and "Admin panel" in m.text][-1]
+    button = reply.reply_markup.inline_keyboard[0][0]  # type: ignore[union-attr]
+    assert button.web_app is not None
+    assert button.web_app.url == f"{bot_ctx.settings.public_url}/admin/tg"
+    scoped = await env.bot.get_my_commands(
+        scope=BotCommandScopeChat(chat_id=ADMIN_ID), language_code="uz"
+    )
+    assert "panel" in [c.command for c in scoped]
+
+
+async def test_panel_visible_only_in_admin_chat_scopes(
+    env: BotTestEnvironment, bot_ctx: AppContext
+) -> None:
+    bot = env.bot
+    await setup_bot_profile(bot, bot_ctx.settings)
+    active = AdminUser(role=AdminRole.MODERATOR, tg_id=ADMIN_ID, is_active=True)
+    revoked = AdminUser(role=AdminRole.ADMIN, tg_id=CUSTOMER_ID, is_active=True)
+    await sync_admin_scopes(bot, [active, revoked])
+    revoked.is_active = False
+    await sync_admin_scopes(bot, [revoked])
+
+    async def names(scope: Any = None, lang: str | None = None) -> list[str]:
+        return [c.command for c in await bot.get_my_commands(scope=scope, language_code=lang)]
+
+    for lang in ("uz", "ru", None):
+        public = await names(BotCommandScopeDefault(), lang)
+        assert public == ["start", "help", "language", "support"]
+        assert "panel" in await names(BotCommandScopeChat(chat_id=ADMIN_ID), lang)
+        # Removed admins lose their chat scope and fall back to the public list.
+        assert await names(BotCommandScopeChat(chat_id=CUSTOMER_ID), lang) == []
+    ru = await bot.get_my_commands(scope=BotCommandScopeChat(chat_id=ADMIN_ID), language_code="ru")
+    assert next(c.description for c in ru if c.command == "panel").startswith("Админ")
