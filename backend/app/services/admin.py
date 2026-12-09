@@ -169,6 +169,8 @@ class AdminService:
     async def error_chat_id(self) -> int | None:
         if self.settings.error_chat_id:
             return self.settings.error_chat_id
+        if self.settings.superadmin_ids:
+            return self.settings.superadmin_ids[0]
         for admin in await self.repo.bot_admins():
             if admin.role is AdminRole.SUPERADMIN:
                 return admin.tg_id
