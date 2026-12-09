@@ -55,4 +55,6 @@ In development, interactive OpenAPI docs are served at `/api/docs` (disabled in 
 | GET | `/media/v/{id}?u&e&s` | Signed video stream with HTTP Range |
 | GET | `/media/p/{id}?u&e&s` | Signed poster |
 | POST | `/tg/webhook/{secret}` | Telegram webhook (also checks the secret-token header) |
+| GET | `/admin/tg` | Admin panel entry inside Telegram (loads `telegram-web-app.js`) |
+| POST | `/admin/tg/auth` | `{"init_data": "…"}` → `{"redirect": "/admin/"}` plus session cookie; 403 `{"error": "denied" \| "expired"}`, 429 when rate limited |
 | * | `/admin/…` | Web admin (session cookie + CSRF) |

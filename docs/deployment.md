@@ -102,7 +102,10 @@ API, admin and media responses get their security headers from the application m
 On start, with `BOT_MODE=webhook`, one API worker (guarded by a Redis lock) calls:
 
 - `setWebhook` to `https://<DOMAIN>/tg/webhook/<WEBHOOK_PATH_SECRET>` with `secret_token`
-- `setMyCommands`, `setMyDescription` and `setMyShortDescription` for UZ and RU
+- `setMyCommands` (default scope: `/start`, `/help`, `/language`, `/support`), `setMyDescription` and
+  `setMyShortDescription` for UZ and RU
+- `setMyCommands` with `BotCommandScopeChat` for every active admin: the public list plus `/panel`, in UZ, RU and
+  the no-language fallback. Deactivated admins get their chat scope deleted.
 - `setChatMenuButton`, opening the Mini App
 
 Check with:
@@ -111,7 +114,26 @@ Check with:
 curl -s "https://api.telegram.org/bot$BOT_TOKEN/getWebhookInfo"
 ```
 
-Make yourself bot superadmin by sending `/admin <ADMIN_BOOTSTRAP_CODE>` to the bot once. The code is then invalidated.
+### Admins and the Telegram admin panel
+
+- `SUPERADMIN_IDS=<TG_ID>,<TG_ID>` in `.env` lists the pinned superadmins. Every API start upserts them as active
+  superadmins (safe with several workers). They cannot be demoted or deactivated from the panel; remove an ID
+  from `.env` and redeploy to unpin it.
+- Other admins are added in **Admin → Settings → Admins** by Telegram ID (and optionally a login and password for
+  the browser). Their `/panel` command appears in their chat right away, or after their first `/panel`.
+- `/panel` (admins only, never in the public menu) replies with a `web_app` button that opens
+  `https://<DOMAIN>/admin/tg` inside Telegram. The page sends Telegram's signed `initData` to
+  `POST /admin/tg/auth`; the server checks the HMAC, requires `auth_date` within 1 hour
+  (`ADMIN_INIT_DATA_MAX_AGE_SECONDS`), burns the hash in Redis for that window (replays are refused), checks that
+  the Telegram user is an active admin and creates the normal admin session. No password or 2FA is asked: the
+  Telegram account is the factor. The session cookie is `Secure; HttpOnly; SameSite=None; Partitioned` so it
+  also works when web.telegram.org frames the page; CSRF tokens still guard every POST.
+- Every WebApp login, and every refused attempt with a valid signature, is in the audit log
+  (`admin.login_webapp` / `admin.login_webapp_denied`, with the Telegram ID, IP and user agent).
+- Browser login with username, password and optional TOTP at `/admin/login` keeps working as a fallback.
+- The one-time `/admin <ADMIN_BOOTSTRAP_CODE>` bootstrap still works but is no longer needed.
+- Admin pages send `Content-Security-Policy: frame-ancestors 'self' https://web.telegram.org …` instead of
+  `X-Frame-Options: DENY`, because Telegram Web embeds WebApps in an iframe.
 
 ## 8. Operations
 

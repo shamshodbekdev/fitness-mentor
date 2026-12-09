@@ -96,8 +96,11 @@ sequenceDiagram
 - **Web admin:** bcrypt passwords, server-side sessions in Redis (`HttpOnly`, `Secure`, `SameSite=Strict`,
   path `/admin`, 12 h sliding), a CSRF token on every POST, login rate limiting per IP and per user,
   optional TOTP, and roles (`moderator` < `admin` < `superadmin`).
-- **Bot admin:** `admin_users.tg_id`. The first superadmin is created by the one-time `ADMIN_BOOTSTRAP_CODE`
-  (`/admin <code>`), which is then invalidated.
+- **Admin panel in Telegram:** `/panel` opens `/admin/tg` as a WebApp. Signed `initData` (HMAC, `auth_date`
+  ≤ 1 h, hash usable once via Redis `SET NX`) replaces password and TOTP and creates the same session, with a
+  `SameSite=None; Partitioned` cookie. Roles apply unchanged; every login is audited.
+- **Bot admin:** `admin_users.tg_id`. `SUPERADMIN_IDS` are upserted as active superadmins on every start and
+  cannot be demoted. The optional one-time `ADMIN_BOOTSTRAP_CODE` (`/admin <code>`) still works.
 - **Webhook:** secret path and `X-Telegram-Bot-Api-Secret-Token`, both compared in constant time.
 
 ## Program progression

@@ -32,6 +32,9 @@ and paid lifetime access, all inside Telegram.
 - **Two admin surfaces in sync.** In the bot: approve or reject receipts, see stats, broadcast, moderate users.
   On the web: dashboard and funnel, payments, users and CSV export, content CMS with drag-and-drop and chunked
   video upload, settings, broadcasts, TOTP 2FA and an audit log.
+- **Admin panel inside Telegram.** `/panel` (shown only in admins' chats) opens the full web admin as a WebApp,
+  signed in by Telegram identity with no password. It is mobile-first, with a bottom nav, Telegram theme colours,
+  BackButton and haptics.
 - **Production-minded.** Hardened systemd units, an OpenLiteSpeed reverse proxy, nightly backups, structured
   JSON logs, a global error reporter to a private admin chat, and rate limiting.
 
@@ -138,8 +141,10 @@ payments and security).
 | `BOT_TOKEN` | Telegram bot token |
 | `BOT_MODE` | `polling` (dev) \| `webhook` (prod) |
 | `WEBHOOK_PATH_SECRET`, `WEBHOOK_SECRET_TOKEN` | Secret webhook path and `X-Telegram-Bot-Api-Secret-Token` |
-| `ADMIN_IDS` | Optional Telegram IDs promoted to superadmin |
-| `ADMIN_BOOTSTRAP_CODE` | One-time code: the first user to send `/admin <code>` becomes superadmin |
+| `SUPERADMIN_IDS` | Pinned superadmin Telegram IDs (synced on start, cannot be demoted) |
+| `ADMIN_IDS` | Legacy alias of `SUPERADMIN_IDS` |
+| `ADMIN_BOOTSTRAP_CODE` | Optional one-time code: the first user to send `/admin <code>` becomes superadmin |
+| `ADMIN_INIT_DATA_MAX_AGE_SECONDS` | Maximum age of `initData` for the Telegram admin login (3600) |
 | `ERROR_CHAT_ID` | Where tracebacks go (defaults to the first superadmin) |
 | `DATABASE_URL`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | PostgreSQL (asyncpg) |
 | `REDIS_URL` | Redis (FSM, cache, rate limits, job queue) |
@@ -152,6 +157,21 @@ payments and security).
 | `PAYMENT_MODE` | `demo` (DEMO badge, placeholder cards) \| `live` |
 
 Price, card details, the support contact and bot texts are edited at runtime in **Admin → Settings**.
+
+## Admin access
+
+| Way in | How | Second factor |
+|---|---|---|
+| Telegram (recommended) | Send `/panel` to the bot and tap **Open panel**. The page validates Telegram `initData` (HMAC, ≤ 1 h, one-time) | Telegram account |
+| Browser | `https://<DOMAIN>/admin/login` with username and password | Optional TOTP |
+
+- `SUPERADMIN_IDS` (comma-separated Telegram IDs) are synced as superadmins on every start and cannot be
+  demoted or deactivated from the panel.
+- Other admins are added by Telegram ID in **Settings → Admins** as `moderator`, `admin` or `superadmin`. The
+  same role checks apply in Telegram and in the browser.
+- `/panel` is never in the public command list. Admins get it through a per-chat command scope, and for everyone
+  else it behaves like an unknown command.
+- Every login (password or WebApp) is written to the audit log with the IP and user agent.
 
 ## Deployment
 

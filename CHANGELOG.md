@@ -5,6 +5,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- **Admin panel inside Telegram**
+  - `/panel` replies with a `web_app` button that opens `/admin/tg`
+  - signed `initData` login: HMAC check, `auth_date` ≤ 1 hour and single use through Redis
+  - the normal admin session is created with no password or 2FA
+  - the session cookie is `SameSite=None; Secure; HttpOnly; Partitioned`, so Telegram Web works too
+  - every WebApp login and refused attempt is written to the audit log with the Telegram ID, IP and user agent
+- **Command scopes:** `/panel` appears only in active admins' chats, in UZ, RU and the fallback language, through
+  `BotCommandScopeChat`. It is removed when an admin is deactivated. For anyone else it behaves as an unknown
+  command.
+- **`SUPERADMIN_IDS`:** pinned superadmins are upserted on every start and cannot be demoted or deactivated from
+  the panel.
+- **Mobile admin**
+  - off-canvas sidebar and a bottom navigation bar
+  - tables become label/value cards on phones, with no horizontal scroll at 360 px
+  - Telegram theme colours (light and dark), BackButton integration
+  - haptic feedback on approve, reject, grant and ban
+
+### Changed
+
+- The bot's `/admin` menu opens the panel as a WebApp.
+- Admin pages allow Telegram as a frame ancestor through CSP instead of `X-Frame-Options: DENY`.
+- `ADMIN_IDS` is now a legacy alias of `SUPERADMIN_IDS`.
+
+### Fixed
+
+- Dashboard funnel bars could grow wider than the card and the page.
+- Adding an admin whose Telegram ID belonged to a deactivated admin row failed on the unique constraint.
+
 ## [0.1.0] - 2026-12-09
 
 First complete release (Phase 1): everything works end to end. Payments run in demo mode with placeholder card
@@ -63,5 +95,6 @@ details, and videos are generated placeholders.
   - pytest with an isolated Postgres schema per run, including bot flows in aiogram's fake Telegram world
   - Vitest; CI on every push and PR with an 80 % coverage gate on services, payments and security
 
-[Unreleased]: https://github.com/shamshodbekdev/fitness-mentor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/shamshodbekdev/fitness-mentor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/shamshodbekdev/fitness-mentor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/shamshodbekdev/fitness-mentor/releases/tag/v0.1.0
