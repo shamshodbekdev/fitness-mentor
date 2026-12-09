@@ -163,3 +163,23 @@ export async function cloudSet(key: string, value: string): Promise<void> {
     /* local copy is enough */
   }
 }
+
+/**
+ * `photo_url` of the WebAppUser in initData (only sent for some launch types). Only Telegram's
+ * own public image hosts are accepted; anything else falls back to our avatar endpoint.
+ */
+export function telegramPhotoUrl(): string | null {
+  const raw = initData()
+  if (!raw) return null
+  try {
+    const user = JSON.parse(new URLSearchParams(raw).get('user') ?? 'null') as {
+      photo_url?: unknown
+    } | null
+    const url = user?.photo_url
+    if (typeof url === 'string' && /^https:\/\/(t\.me|([a-z0-9-]+\.)?telegram\.org)\//i.test(url))
+      return url
+  } catch {
+    /* malformed initData: no photo */
+  }
+  return null
+}

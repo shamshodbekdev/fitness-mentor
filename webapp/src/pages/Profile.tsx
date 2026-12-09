@@ -12,6 +12,7 @@ import {
 } from '@/api/hooks'
 import type { WeightLog } from '@/api/types'
 import { Page } from '@/components/layout/Page'
+import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { Segmented } from '@/components/ui/Segmented'
@@ -19,7 +20,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/States'
 import { useToast } from '@/store/toast'
 import { useT } from '@/i18n'
-import { haptic, openBotLink } from '@/lib/telegram'
+import { normalizeName } from '@/lib/name'
+import { haptic, openBotLink, telegramPhotoUrl } from '@/lib/telegram'
 import { useAppStore, type Lang, type ThemePref } from '@/store/app'
 
 function Stat({ icon, value, label }: { icon: IconName; value: number | string; label: string }) {
@@ -189,15 +191,21 @@ export default function ProfilePage() {
   const setLang = useAppStore((s) => s.setLang)
   const theme = useAppStore((s) => s.theme)
   const setTheme = useAppStore((s) => s.setTheme)
+  const photo = useMemo(() => telegramPhotoUrl(), [])
+  const sources = useMemo(() => [photo, me?.avatar_url], [photo, me?.avatar_url])
+  const name = normalizeName(me?.first_name) || (me?.username ? `@${me.username}` : '')
 
   return (
     <Page title={t('profile.title')}>
       <div className="flex items-center gap-4 rounded-xl bg-[#0b0d10] p-5 text-white ring-1 ring-white/10">
-        <div className="bg-accent font-display text-on-accent grid size-14 place-items-center rounded-full text-xl font-bold">
-          {(me?.first_name || '?').slice(0, 1).toUpperCase()}
-        </div>
+        <Avatar
+          name={me?.first_name}
+          sources={sources}
+          size={56}
+          className="ring-2 ring-white/10"
+        />
         <div className="min-w-0 flex-1">
-          <p className="font-display truncate text-lg font-bold">{me?.first_name}</p>
+          <p className="font-display truncate text-lg font-bold">{name}</p>
           <p className="text-sm text-white/60">
             {me?.username ? `@${me.username}` : `ID ${me?.tg_id ?? ''}`}
           </p>

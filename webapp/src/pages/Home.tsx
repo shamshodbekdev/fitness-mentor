@@ -1,16 +1,19 @@
 import clsx from 'clsx'
 import { m as motion } from 'framer-motion'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useGoals, useMe, useUpdateMe } from '@/api/hooks'
 import type { Goal } from '@/api/types'
 import { Page } from '@/components/layout/Page'
+import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { ProgressRing } from '@/components/ui/Progress'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
 import { useT } from '@/i18n'
-import { haptic } from '@/lib/telegram'
+import { greetingName } from '@/lib/name'
+import { haptic, telegramPhotoUrl } from '@/lib/telegram'
 import { resolvedTheme, useAppStore } from '@/store/app'
 
 const DEFAULT_ART = {
@@ -33,16 +36,15 @@ function Header() {
   const setTheme = useAppStore((s) => s.setTheme)
   const update = useUpdateMe()
   const mode = resolvedTheme({ theme, systemDark })
-  const initials = (me?.first_name || '?').slice(0, 1).toUpperCase()
+  const photo = useMemo(() => telegramPhotoUrl(), [])
+  const sources = useMemo(() => [photo, me?.avatar_url], [photo, me?.avatar_url])
 
   return (
     <header className="flex items-center gap-3 pt-4 pb-6">
-      <div className="bg-accent font-display text-on-accent grid size-12 shrink-0 place-items-center rounded-full text-lg font-bold">
-        {initials}
-      </div>
+      <Avatar name={me?.first_name} sources={sources} size={48} />
       <div className="min-w-0 flex-1">
         <p className="font-display truncate text-lg font-bold">
-          {t('home.hello', { name: me?.first_name || '👋' })}
+          {t('home.hello', { name: greetingName(me?.first_name) || '👋' })}
         </p>
         <p className="text-muted text-sm">{t('home.subtitle')}</p>
       </div>

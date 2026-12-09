@@ -25,6 +25,8 @@ export interface Me {
   tg_id: number
   first_name: string
   username: string | null
+  /** Our signed avatar URL; null when the user is known to have no Telegram photo. */
+  avatar_url: string | null
   lang: Lang
   theme: Theme
   has_access: boolean
