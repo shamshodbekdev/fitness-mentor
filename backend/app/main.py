@@ -50,7 +50,7 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
 
     app = FastAPI(
         title=f"{settings.app_name} API",
-        version="0.2.0",
+        version="0.2.1",
         lifespan=lifespan,
         docs_url=None if settings.is_prod else "/api/docs",
         redoc_url=None,

@@ -13,13 +13,14 @@ In development, interactive OpenAPI docs are served at `/api/docs` (disabled in 
 |---|---|---|
 | POST | `/auth/telegram` | `{init_data}` → `{token, expires_in, me}`. Validates the HMAC and a 24 h max age. 30 req/min per IP |
 | POST | `/auth/refresh` | New token for the current user |
-| GET | `/me` | Profile, access flag, onboarding state, app name, payment mode, bot username |
+| GET | `/me` | Profile, access flag, onboarding state, app name, payment mode, bot username, `avatar_url` (signed, or `null` when the user has no Telegram photo) |
 | PATCH | `/me` | `{lang?: uz\|ru, theme?: system\|light\|dark}` |
 | PUT | `/me/profile` | Onboarding: goal, sex, age, height, weight, activity, experience → BMR, TDEE, kcal, macros |
 | GET | `/me/stats` | Workouts done, exercises done, streak, active days, progress per goal |
 | GET / POST | `/me/weight-logs` | Weight history / upsert `{weight_kg, logged_on?}` (one per day) |
 | DELETE | `/me/weight-logs/{id}` | Remove an entry |
 | GET / PUT | `/me/reminders` | `{enabled, time: "HH:MM", days_mask}` (bit 0 = Monday) |
+| GET | `/users/{id}/avatar` | The user's Telegram profile photo (JPEG) from our storage. Auth: the signed `avatar_url` from `/me` (usable in `<img>`) or a Bearer token of the same user; anyone else gets 403. Cached for a day; refreshed from Telegram at most every 24 h and on /start. 404 when there is no photo |
 
 ## Content and progress
 
@@ -57,4 +58,5 @@ In development, interactive OpenAPI docs are served at `/api/docs` (disabled in 
 | POST | `/tg/webhook/{secret}` | Telegram webhook (also checks the secret-token header) |
 | GET | `/admin/tg` | Admin panel entry inside Telegram (loads `telegram-web-app.js`) |
 | POST | `/admin/tg/auth` | `{"init_data": "…"}` → `{"redirect": "/admin/"}` plus session cookie; 403 `{"error": "denied" \| "expired"}`, 429 when rate limited |
+| GET | `/admin/users/{id}/avatar` | Any user's cached Telegram photo, for staff (moderator and up); 404 when none is cached |
 | * | `/admin/…` | Web admin (session cookie + CSRF) |
