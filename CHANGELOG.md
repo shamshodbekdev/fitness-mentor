@@ -31,9 +31,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The bot's `/admin` menu opens the panel as a WebApp.
 - Admin pages allow Telegram as a frame ancestor through CSP instead of `X-Frame-Options: DENY`.
 - `ADMIN_IDS` is now a legacy alias of `SUPERADMIN_IDS`.
+- Error reports go to the first `SUPERADMIN_IDS` entry when `ERROR_CHAT_ID` is not set.
 
 ### Fixed
 
+- Admin scripts no longer use inline code. The production CSP (`script-src 'self'`) had blocked the dashboard
+  charts, clickable user rows, the video upload picker, the video preview and the broadcast preview. A test now
+  keeps templates free of inline JavaScript.
 - Dashboard funnel bars could grow wider than the card and the page.
 - Adding an admin whose Telegram ID belonged to a deactivated admin row failed on the unique constraint.
 

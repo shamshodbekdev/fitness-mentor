@@ -145,7 +145,7 @@ payments and security).
 | `ADMIN_IDS` | Legacy alias of `SUPERADMIN_IDS` |
 | `ADMIN_BOOTSTRAP_CODE` | Optional one-time code: the first user to send `/admin <code>` becomes superadmin |
 | `ADMIN_INIT_DATA_MAX_AGE_SECONDS` | Maximum age of `initData` for the Telegram admin login (3600) |
-| `ERROR_CHAT_ID` | Where tracebacks go (defaults to the first superadmin) |
+| `ERROR_CHAT_ID` | Where tracebacks go (defaults to the first `SUPERADMIN_IDS` entry, then the first bot superadmin) |
 | `DATABASE_URL`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | PostgreSQL (asyncpg) |
 | `REDIS_URL` | Redis (FSM, cache, rate limits, job queue) |
 | `MEDIA_ROOT`, `MEDIA_ACCEL` | Media directory outside the web root; optional `X-LiteSpeed-Location` |
