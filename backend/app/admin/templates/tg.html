@@ -2,7 +2,7 @@
 {% block title %}{{ app_name }}{% endblock %}
 {% block public %}
 <div class="grid min-h-dvh place-items-center p-6">
-  <div class="w-full max-w-sm text-center">
+  <div class="w-full max-w-sm text-center" id="tg-login" data-logged-out="{{ '1' if logged_out else '0' }}">
     <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-2xl font-black text-[#0b0d10]">F</span>
     <h1 class="mt-4 text-lg font-bold">{{ app_name }} · Admin</h1>
     {% set states = ['signing_in', 'expired', 'denied', 'limited', 'outside', 'logged_out'] %}
@@ -16,29 +16,5 @@
     {% endfor %}
   </div>
 </div>
-<script>
-(() => {
-  const tg = window.Telegram && window.Telegram.WebApp
-  const show = (name) => document.querySelectorAll('[data-state]').forEach((el) => el.classList.toggle('hidden', el.dataset.state !== name))
-  const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
-  const lang = user && user.language_code === 'uz' ? 'uz' : (user ? 'ru' : null)
-  if (lang) document.querySelectorAll('[data-' + lang + ']').forEach((el) => { el.textContent = el.dataset[lang] })
-  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => tg && tg.close()))
-  if (!tg || !tg.initData) { show('outside'); return }
-  tg.ready(); tg.expand()
-  if ({{ 'true' if logged_out else 'false' }}) return
-  const haptic = (kind) => tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind)
-  fetch('/admin/tg/auth' + (lang ? '?lang=' + lang : ''), {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ init_data: tg.initData }),
-  }).then(async (r) => {
-    const body = await r.json().catch(() => ({}))
-    if (r.ok && body.redirect) { haptic('success'); location.replace(body.redirect); return }
-    haptic('error')
-    show(body.error === 'denied' ? 'denied' : r.status === 429 ? 'limited' : 'expired')
-  }).catch(() => { haptic('error'); show('expired') })
-})()
-</script>
+<script src="/admin/static/js/tg-login.js"></script>
 {% endblock %}

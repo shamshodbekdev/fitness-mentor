@@ -21,29 +21,20 @@
   <div class="card">
     <h2 class="mb-3 font-semibold">{{ _('content.video') }}</h2>
     {% if ex.video %}
-      <video id="preview" class="aspect-video w-full rounded-xl bg-black" controls preload="none"></video>
+      <video id="preview" data-preview-video="{{ ex.video.id }}" class="aspect-video w-full rounded-xl bg-black" controls preload="none"></video>
       <p class="mt-2 text-xs text-muted">{{ ex.video.status.value }} · {{ '%.1f'|format(ex.video.duration_seconds) }}s · {{ (ex.video.size_bytes / 1048576)|round(1) }} MB · {{ ex.video.width }}×{{ ex.video.height }}</p>
     {% else %}<p class="text-sm text-muted">{{ _('content.no_video') }}</p>{% endif %}
     <label class="btn btn-primary mt-4 w-full cursor-pointer">
       {{ _('content.replace') if ex.video else _('content.upload') }}
       <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" class="hidden"
-        onchange='fmUpload(this, {{ ex.id }}, {{ {"uploading": _("content.uploading"), "processing": _("content.processing"), "done": _("content.upload_done"), "failed": _("content.upload_failed")}|tojson }})'>
+        data-upload="{{ ex.id }}" data-labels='{{ {"uploading": _("content.uploading"), "processing": _("content.processing"), "done": _("content.upload_done"), "failed": _("content.upload_failed")}|tojson }}'>
     </label>
     <div class="mt-3 h-2 overflow-hidden rounded-full bg-canvas"><div id="upload-bar-{{ ex.id }}" class="h-2 w-0 bg-accent transition-all"></div></div>
     <p id="upload-status-{{ ex.id }}" class="mt-2 text-xs text-muted"></p>
-    <form method="post" action="/admin/content/exercises/{{ ex.id }}/delete" class="mt-8 border-t border-line pt-4" onsubmit="return confirm('?')">
+    <form method="post" action="/admin/content/exercises/{{ ex.id }}/delete" class="mt-8 border-t border-line pt-4" data-confirm="{{ _('common.delete') }}?">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button class="btn btn-ghost w-full text-red-600">{{ _('common.delete') }}</button>
     </form>
   </div>
 </div>
-{% endblock %}
-{% block scripts %}
-{% if ex.video %}
-<script>
-  fetch('/admin/uploads/preview/{{ ex.video.id }}').then((r) => r.json()).then((v) => {
-    const el = document.getElementById('preview'); el.src = v.url; if (v.poster_url) el.poster = v.poster_url
-  })
-</script>
-{% endif %}
 {% endblock %}

@@ -91,6 +91,39 @@
     if (kind) haptic.notify(e.detail.successful ? kind : 'error')
   })
 
+  // --- Declarative behaviours (CSP: no inline scripts or handlers anywhere) -----------------
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('tr[data-href]')
+    if (row && !e.target.closest('a, button, input, select, textarea')) location.href = row.dataset.href
+  })
+  document.addEventListener('submit', (e) => {
+    const msg = e.target.dataset?.confirm
+    if (msg && !confirm(msg)) e.preventDefault()
+  }, true)
+  document.querySelectorAll('[data-preview]').forEach((input) => {
+    const out = document.getElementById(input.dataset.preview)
+    const render = () => {
+      // Telegram HTML subset preview: escape everything, then re-allow <b>, <i> and <a>.
+      out.innerHTML = input.value
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/&lt;(\/?)(b|i)&gt;/g, '<$1$2>')
+        .replace(/&lt;a href=&quot;(https?:\/\/[^&\s]+)&quot;&gt;/g, '<a href="$1" rel="noopener">')
+        .replace(/&lt;\/a&gt;/g, '</a>')
+        .replace(/\n/g, '<br>') || '…'
+    }
+    input.addEventListener('input', render)
+  })
+  document.querySelectorAll('input[type=file][data-upload]').forEach((input) => {
+    input.addEventListener('change', () =>
+      window.fmUpload(input, Number(input.dataset.upload), JSON.parse(input.dataset.labels)),
+    )
+  })
+  document.querySelectorAll('video[data-preview-video]').forEach((el) => {
+    fetch(`/admin/uploads/preview/${el.dataset.previewVideo}`)
+      .then((r) => r.json())
+      .then((v) => { el.src = v.url; if (v.poster_url) el.poster = v.poster_url })
+  })
+
   // Drag-and-drop ordering: <tbody data-sortable="/admin/…/reorder">
   window.addEventListener('load', () => {
     document.querySelectorAll('[data-sortable]').forEach((el) => {

@@ -7,7 +7,7 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <h2 class="mb-4 font-semibold">{{ _('bc.new') }}</h2>
     <label class="label" for="bctext">{{ _('bc.text') }}</label>
-    <textarea class="input min-h-36 py-2" id="bctext" name="text" required maxlength="4000" oninput="document.getElementById('bcprev').innerHTML = this.value.replace(/</g,'&lt;').replace(/&lt;(\/?(b|i|a)( [^&]*)?)>/g,'<$1>').replace(/\n/g,'<br>')"></textarea>
+    <textarea class="input min-h-36 py-2" id="bctext" name="text" required maxlength="4000" data-preview="bcprev"></textarea>
     <div class="mt-3 grid gap-3 md:grid-cols-2">
       <div><label class="label" for="seg">{{ _('bc.segment') }}</label>
         <select class="input" id="seg" name="segment">{% for sgm in segments %}<option value="{{ sgm.value }}">{{ _('seg.' ~ sgm.value) }} ({{ audience[sgm.value] }})</option>{% endfor %}</select></div>

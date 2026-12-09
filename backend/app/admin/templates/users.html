@@ -18,7 +18,7 @@
     <thead><tr><th>ID</th><th>{{ _('pay.user') }}</th><th>{{ _('users.lang') }}</th><th>{{ _('users.access') }}</th><th>{{ _('users.joined') }}</th><th>{{ _('users.last_seen') }}</th></tr></thead>
     <tbody>
     {% for u in rows %}
-      <tr class="cursor-pointer hover:bg-canvas" onclick="location.href='/admin/users/{{ u.id }}'">
+      <tr class="cursor-pointer hover:bg-canvas" data-href="/admin/users/{{ u.id }}">
         <td class="font-mono text-xs" data-label="ID">{{ u.id }}</td>
         <td class="cell-main"><span class="font-semibold">{{ u.display_name }}</span>{% if u.is_banned %} <span class="pill bg-red-100 text-red-700">{{ _('users.banned') }}</span>{% endif %}<div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
         <td class="uppercase" data-label="{{ _('users.lang') }}">{{ u.lang.value }}</td>
