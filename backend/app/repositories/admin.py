@@ -29,10 +29,35 @@ class AdminRepository(Repository):
             select(AdminUser).where(func.lower(AdminUser.username) == username.lower())
         )
 
-    async def by_tg_id(self, tg_id: int) -> AdminUser | None:
-        return await self.session.scalar(
-            select(AdminUser).where(AdminUser.tg_id == tg_id, AdminUser.is_active.is_(True))
+    async def by_tg_id(self, tg_id: int, *, include_inactive: bool = False) -> AdminUser | None:
+        stmt = select(AdminUser).where(AdminUser.tg_id == tg_id)
+        if not include_inactive:
+            stmt = stmt.where(AdminUser.is_active.is_(True))
+        return await self.session.scalar(stmt)
+
+    async def upsert_superadmin(self, tg_id: int) -> AdminUser:
+        """Create or re-activate a pinned superadmin; safe under concurrent workers."""
+        stmt = (
+            insert(AdminUser)
+            .values(role=AdminRole.SUPERADMIN, tg_id=tg_id, display_name=str(tg_id), is_active=True)
+            .on_conflict_do_update(
+                index_elements=[AdminUser.tg_id],
+                set_={"role": AdminRole.SUPERADMIN, "is_active": True},
+            )
+            .returning(AdminUser)
+            .execution_options(populate_existing=True)
         )
+        admin = await self.session.scalar(stmt)
+        assert admin is not None
+        return admin
+
+    async def all_tg_admins(self) -> Sequence[AdminUser]:
+        """Every admin with a Telegram ID, active or not (for per-chat command scopes)."""
+        return (
+            await self.session.scalars(
+                select(AdminUser).where(AdminUser.tg_id.is_not(None)).order_by(AdminUser.id)
+            )
+        ).all()
 
     async def all_admins(self) -> Sequence[AdminUser]:
         return (await self.session.scalars(select(AdminUser).order_by(AdminUser.id))).all()

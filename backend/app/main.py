@@ -19,11 +19,13 @@ from app.bot.factory import (
     make_error_reporter,
     setup_bot_profile,
     setup_webhook,
+    sync_admin_commands,
 )
 from app.core.config import BotMode, Settings, get_settings
 from app.core.context import AppContext
 from app.core.logging import get_logger, setup_logging
 from app.core.redis import build_redis
+from app.services.admin import AdminService
 
 log = get_logger("main")
 
@@ -48,7 +50,7 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
 
     app = FastAPI(
         title=f"{settings.app_name} API",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
         docs_url=None if settings.is_prod else "/api/docs",
         redoc_url=None,
@@ -76,7 +78,20 @@ def _mount_optional(app: FastAPI, settings: Settings) -> None:
     install_admin(app)
 
 
+async def sync_superadmins(ctx: AppContext) -> None:
+    """SUPERADMIN_IDS always win: (re)create them as active superadmins on every start."""
+    if not ctx.settings.superadmin_ids:
+        return
+    try:
+        async with ctx.db.session() as s:
+            await AdminService(s, ctx.redis, ctx.settings).sync_superadmins()
+            await s.commit()
+    except Exception:
+        log.exception("superadmin_sync_failed")
+
+
 async def _startup_hooks(app: FastAPI, ctx: AppContext) -> None:
+    await sync_superadmins(ctx)
     if ctx.bot is not None or ctx.bot_disabled:
         return
     try:
@@ -92,6 +107,7 @@ async def _startup_hooks(app: FastAPI, ctx: AppContext) -> None:
         if lock:  # only one worker process talks to setWebhook/setMyCommands
             try:
                 await setup_bot_profile(ctx.bot, ctx.settings)
+                await sync_admin_commands(ctx)
                 await setup_webhook(ctx.bot, ctx.settings)
             except Exception:
                 log.exception("bot_setup_failed")

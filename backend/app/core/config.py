@@ -50,7 +50,8 @@ class Settings(BaseSettings):
     bot_mode: BotMode = BotMode.POLLING
     webhook_path_secret: SecretStr = SecretStr("dev-webhook-path")
     webhook_secret_token: SecretStr = SecretStr("dev-webhook-token")
-    admin_ids_raw: str = Field(default="", alias="ADMIN_IDS")
+    superadmin_ids_raw: str = Field(default="", alias="SUPERADMIN_IDS")
+    admin_ids_raw: str = Field(default="", alias="ADMIN_IDS")  # legacy alias of SUPERADMIN_IDS
     admin_bootstrap_code: SecretStr | None = None
     error_chat_id: int | None = None
 
@@ -66,6 +67,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     jwt_ttl_seconds: int = 900
     init_data_max_age_seconds: int = 86_400
+    admin_init_data_max_age_seconds: int = 3_600
     media_signing_key: SecretStr
     media_url_ttl_seconds: int = 900
     admin_session_secret: SecretStr
@@ -81,8 +83,14 @@ class Settings(BaseSettings):
         return None if v in ("", None) else v
 
     @property
-    def admin_ids(self) -> list[int]:
-        return [int(x) for x in self.admin_ids_raw.replace(" ", "").split(",") if x]
+    def superadmin_ids(self) -> list[int]:
+        """Pinned superadmins (SUPERADMIN_IDS plus the legacy ADMIN_IDS), in declaration order."""
+        ids: list[int] = []
+        for raw in (self.superadmin_ids_raw, self.admin_ids_raw):
+            for part in raw.replace(" ", "").split(","):
+                if part.lstrip("-").isdigit() and int(part) not in ids:
+                    ids.append(int(part))
+        return ids
 
     @property
     def is_prod(self) -> bool:
