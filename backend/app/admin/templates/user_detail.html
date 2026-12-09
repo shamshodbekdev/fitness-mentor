@@ -4,7 +4,7 @@
 <a href="/admin/users" class="text-sm text-muted hover:underline">← {{ _('nav.users') }}</a>
 <div class="mt-3 mb-6 flex flex-wrap items-center gap-3">
   <h1 class="text-2xl font-bold">{{ u.display_name }}</h1>
-  <span class="text-muted">{% if u.username %}@{{ u.username }} · {% endif %}TG {{ u.tg_id }} · ID {{ u.id }}</span>
+  <span class="min-w-0 text-sm break-all text-muted">{% if u.username %}@{{ u.username }} · {% endif %}TG {{ u.tg_id }} · ID {{ u.id }}</span>
 </div>
 <div class="grid gap-4 lg:grid-cols-3">
   <div class="card lg:col-span-1" id="user-actions">{% include "partials/user_actions.html" %}</div>
@@ -25,9 +25,9 @@
 </div>
 <div class="card mt-4 overflow-x-auto p-0">
   <h2 class="px-5 pt-5 font-semibold">{{ _('users.payments') }}</h2>
-  <table class="table mt-3">
+  <table class="table stack mt-3">
     <thead><tr><th>#</th><th>{{ _('pay.amount') }}</th><th>{{ _('common.status') }}</th><th>{{ _('common.date') }}</th></tr></thead>
-    <tbody>{% for p in payments %}<tr><td>{{ p.id }}</td><td>{{ p.amount|money }}</td><td>{{ _('pay.status.' ~ p.status.value) }}{% if p.reject_reason %} — <span class="text-muted">{{ p.reject_reason }}</span>{% endif %}</td><td class="text-xs text-muted">{{ p.created_at|dt }}</td></tr>{% else %}<tr><td colspan="4" class="py-6 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for p in payments %}<tr><td data-label="#">{{ p.id }}</td><td data-label="{{ _('pay.amount') }}">{{ p.amount|money }}</td><td data-label="{{ _('common.status') }}">{{ _('pay.status.' ~ p.status.value) }}{% if p.reject_reason %} — <span class="text-muted">{{ p.reject_reason }}</span>{% endif %}</td><td class="text-xs text-muted" data-label="{{ _('common.date') }}">{{ p.created_at|dt }}</td></tr>{% else %}<tr><td colspan="4" class="py-6 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}</tbody>
   </table>
 </div>
 {% endblock %}

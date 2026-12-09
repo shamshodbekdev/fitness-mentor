@@ -21,21 +21,21 @@
   </form>
   <div class="card lg:col-span-2">
     <h2 class="mb-3 font-semibold">{{ _('bc.preview') }}</h2>
-    <div class="rounded-2xl bg-[#e6ebee] p-4"><div id="bcprev" class="max-w-xs rounded-2xl rounded-bl-sm bg-white p-3 text-sm shadow-sm">…</div></div>
+    <div class="rounded-2xl bg-[#e6ebee] p-4"><div id="bcprev" class="max-w-xs text-[#0b0d10] rounded-2xl rounded-bl-sm bg-white p-3 text-sm shadow-sm">…</div></div>
   </div>
 </div>
 <div class="card mt-6 overflow-x-auto p-0">
   <h2 class="px-5 pt-5 font-semibold">{{ _('bc.history') }}</h2>
-  <table class="table mt-3">
+  <table class="table stack mt-3">
     <thead><tr><th>#</th><th>{{ _('bc.text') }}</th><th>{{ _('bc.segment') }}</th><th>{{ _('common.status') }}</th><th>{{ _('bc.sent') }}/{{ _('bc.total') }}</th><th>{{ _('bc.failed') }}</th><th>{{ _('bc.blocked') }}</th><th>{{ _('common.date') }}</th><th></th></tr></thead>
     <tbody>
     {% for b in rows %}
       <tr>
-        <td>{{ b.id }}</td><td class="max-w-72 truncate">{{ b.text|striptags }}</td><td>{{ _('seg.' ~ b.segment.value) }}</td>
-        <td><span class="pill bg-canvas">{{ b.status.value }}</span></td>
-        <td class="tabular-nums">{{ b.sent }}/{{ b.total }}</td><td class="tabular-nums">{{ b.failed }}</td><td class="tabular-nums">{{ b.blocked }}</td>
-        <td class="text-xs text-muted">{{ b.scheduled_at|dt }}</td>
-        <td>{% if b.status.value in ['scheduled', 'running'] %}<form method="post" action="/admin/broadcasts/{{ b.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost">{{ _('bc.cancel') }}</button></form>{% endif %}</td>
+        <td data-label="#">{{ b.id }}</td><td class="cell-main max-w-72 truncate">{{ b.text|striptags }}</td><td data-label="{{ _('bc.segment') }}">{{ _('seg.' ~ b.segment.value) }}</td>
+        <td data-label="{{ _('common.status') }}"><span class="pill bg-canvas">{{ b.status.value }}</span></td>
+        <td class="tabular-nums" data-label="{{ _('bc.sent') }}">{{ b.sent }}/{{ b.total }}</td><td class="tabular-nums" data-label="{{ _('bc.failed') }}">{{ b.failed }}</td><td class="tabular-nums" data-label="{{ _('bc.blocked') }}">{{ b.blocked }}</td>
+        <td class="text-xs text-muted" data-label="{{ _('common.date') }}">{{ b.scheduled_at|dt }}</td>
+        <td class="cell-actions">{% if b.status.value in ['scheduled', 'running'] %}<form method="post" action="/admin/broadcasts/{{ b.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost">{{ _('bc.cancel') }}</button></form>{% endif %}</td>
       </tr>
     {% else %}<tr><td colspan="9" class="py-8 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}
     </tbody>

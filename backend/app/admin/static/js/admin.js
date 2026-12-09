@@ -6,15 +6,89 @@
     const box = document.getElementById('toast')
     if (!box) return
     const el = document.createElement('div')
-    el.className = `mb-2 rounded-xl px-4 py-2 text-sm font-semibold shadow-lg ${ok ? 'bg-ink text-white' : 'bg-red-600 text-white'}`
+    el.className = `mb-2 rounded-xl px-4 py-2 text-sm font-semibold shadow-lg ${ok ? 'toast-ok' : 'bg-red-600 text-white'}`
     el.textContent = text
     box.appendChild(el)
     setTimeout(() => el.remove(), 2500)
   }
 
+  // --- Telegram WebApp integration (no-op in a normal browser) ----------------------------
+  const tg = window.Telegram?.WebApp
+  const inTg = Boolean(tg?.initData) || document.documentElement.classList.contains('tg')
+  const haptic = {
+    notify: (kind) => inTg && tg?.HapticFeedback?.notificationOccurred(kind),
+    tap: () => inTg && tg?.HapticFeedback?.impactOccurred('light'),
+  }
+  window.fmHaptic = haptic
+
+  // --- Off-canvas menu --------------------------------------------------------------------
+  const drawer = document.getElementById('sidebar')
+  const backdrop = document.getElementById('backdrop')
+  const drawerOpen = () => drawer?.classList.contains('open')
+  const setDrawer = (open) => {
+    if (!drawer) return
+    drawer.classList.toggle('open', open)
+    backdrop?.classList.toggle('hidden', !open)
+    document.body.style.overflow = open ? 'hidden' : ''
+    syncBackButton()
+  }
+  document.querySelectorAll('[data-drawer-open]').forEach((b) =>
+    b.addEventListener('click', () => { haptic.tap(); setDrawer(true) }),
+  )
+  document.querySelectorAll('[data-drawer-close]').forEach((b) =>
+    b.addEventListener('click', () => setDrawer(false)),
+  )
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false) })
+
+  // --- BackButton: closes the menu, else goes back (or up one level) ------------------------
+  const isRoot = location.pathname === '/admin/' || location.pathname === '/admin'
+  const parentPath = () => {
+    const parts = location.pathname.replace(/\/+$/, '').split('/')
+    parts.pop()
+    const up = parts.join('/') || '/admin'
+    return up === '/admin' ? '/admin/' : up
+  }
+  const goBack = () => {
+    if (drawerOpen()) return setDrawer(false)
+    const ref = document.referrer
+    if (ref && ref.startsWith(`${location.origin}/admin`) && history.length > 1) history.back()
+    else location.href = parentPath()
+  }
+  function syncBackButton() {
+    if (!inTg || !tg?.BackButton) return
+    if (isRoot && !drawerOpen()) tg.BackButton.hide()
+    else tg.BackButton.show()
+  }
+  if (inTg && tg) {
+    document.documentElement.classList.add('tg')
+    const applyScheme = () => document.documentElement.classList.toggle('dark', tg.colorScheme === 'dark')
+    applyScheme()
+    tg.onEvent?.('themeChanged', applyScheme)
+    tg.ready?.()
+    tg.expand?.()
+    try {
+      tg.setHeaderColor?.('secondary_bg_color')
+      tg.setBackgroundColor?.('secondary_bg_color')
+      tg.setBottomBarColor?.('bg_color')
+    } catch { /* older clients */ }
+    tg.BackButton?.onClick(goBack)
+    syncBackButton()
+    // Light tap feedback on navigation and buttons; outcome haptics come from htmx below.
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.btn, .nav-link, .bnav, [data-haptic]')) haptic.tap()
+    })
+    document.addEventListener('submit', (e) => {
+      const kind = e.target.closest('[data-haptic]')?.dataset.haptic
+      if (kind && !e.target.hasAttribute('hx-post')) haptic.notify(kind)
+    })
+  }
+
   document.addEventListener('htmx:afterRequest', (e) => {
     const msg = e.detail.xhr?.getResponseHeader('X-Toast')
     if (msg) window.fmToast(decodeURIComponent(msg), e.detail.successful)
+    // Approve → success, reject/ban → warning, failure → error.
+    const kind = e.detail.elt?.closest?.('[data-haptic]')?.dataset.haptic
+    if (kind) haptic.notify(e.detail.successful ? kind : 'error')
   })
 
   // Drag-and-drop ordering: <tbody data-sortable="/admin/…/reorder">

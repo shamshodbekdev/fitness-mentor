@@ -15,8 +15,8 @@
   <div class="card">
     <form class="mb-4 flex flex-wrap items-end gap-2" hx-post="/admin/content/weeks/{{ w.id }}" hx-swap="none">
       <span class="grid size-10 place-items-center rounded-xl bg-accent font-bold">{{ w.number }}</span>
-      <input class="input w-36 flex-1" name="title_uz" value="{{ w.title_uz }}" aria-label="UZ">
-      <input class="input w-36 flex-1" name="title_ru" value="{{ w.title_ru }}" aria-label="RU">
+      <input class="input w-full flex-1 sm:w-36" name="title_uz" value="{{ w.title_uz }}" aria-label="UZ">
+      <input class="input w-full flex-1 sm:w-36" name="title_ru" value="{{ w.title_ru }}" aria-label="RU">
       <button class="btn btn-ghost">{{ _('common.save') }}</button>
     </form>
     <ul class="divide-y divide-line">

@@ -12,23 +12,79 @@
   --color-panel: #ffffff;
   --color-canvas: #f4f5f7;
   --color-side: #0b0d10;
+  --color-btn: #0b0d10;
+  --color-btn-ink: #ffffff;
 }
+
+/* Inside Telegram the panel follows the user's Telegram theme (variables set by telegram-web-app.js). */
+html.tg {
+  --color-canvas: var(--tg-theme-secondary-bg-color, #f4f5f7);
+  --color-panel: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+  --color-ink: var(--tg-theme-text-color, #0b0d10);
+  --color-muted: var(--tg-theme-hint-color, #5b6470);
+  --color-line: color-mix(in srgb, var(--tg-theme-hint-color, #5b6470) 28%, transparent);
+  --color-btn: var(--tg-theme-button-color, #0b0d10);
+  --color-btn-ink: var(--tg-theme-button-text-color, #ffffff);
+  --color-accent-ink: var(--tg-theme-link-color, #3f6212);
+  color-scheme: light dark;
+}
+html.tg .bg-accent { color: #0b0d10; }
+html.tg.dark .pill[class*='-100'] { filter: saturate(1.1) brightness(0.92); }
+
+body { overflow-x: clip; }
+body { -webkit-tap-highlight-color: transparent; }
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition select-none active:scale-[0.98] disabled:opacity-50;
   }
-  .btn-primary { @apply bg-accent text-ink hover:brightness-95; }
-  .btn-dark { @apply bg-ink text-white hover:bg-black; }
-  .btn-ghost { @apply bg-white text-ink ring-1 ring-line hover:bg-canvas; }
+  .btn-primary { @apply bg-accent text-[#0b0d10] hover:brightness-95; }
+  .btn-dark { @apply bg-btn text-btn-ink hover:brightness-110; }
+  .btn-ghost { @apply bg-panel text-ink ring-1 ring-line hover:bg-canvas; }
   .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
-  .card { @apply rounded-2xl bg-panel p-5 shadow-sm ring-1 ring-line; }
-  .input { @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-accent; }
+  .card { @apply min-w-0 rounded-2xl bg-panel p-5 shadow-sm ring-1 ring-line; }
+  .input { @apply min-h-10 w-full max-w-full min-w-0 rounded-lg border border-line bg-panel px-3 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-accent sm:text-sm; }
   .label { @apply mb-1 block text-xs font-semibold tracking-wide text-muted uppercase; }
   .table { @apply w-full text-left text-sm; }
   .table th { @apply border-b border-line px-3 py-2 text-xs font-semibold tracking-wide text-muted uppercase; }
   .table td { @apply border-b border-line px-3 py-2.5 align-middle; }
   .pill { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-  .nav-link { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/5 hover:text-white; }
-  .nav-link.active { @apply bg-accent text-ink; }
+  .seg-on { @apply bg-btn text-btn-ink; }
+  .nav-link { @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/5 hover:text-white; }
+  .nav-link.active { @apply bg-accent text-[#0b0d10]; }
+  .bnav { @apply flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1.5 text-[11px] font-medium text-muted; }
+  .bnav.active { @apply text-ink; }
+  .bnav.active svg { @apply text-accent-ink; }
+  .toast-ok { @apply bg-btn text-btn-ink; }
+}
+
+/* Off-canvas sidebar below lg; always visible from lg up. */
+@media (max-width: 1023.98px) {
+  .drawer { transform: translateX(-105%); transition: transform 0.22s ease; }
+  .drawer.open { transform: none; box-shadow: 0 0 40px rgb(0 0 0 / 0.35); }
+  .page { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom) + var(--tg-safe-area-inset-bottom, 0px)); }
+  .bottom-nav { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tg-safe-area-inset-bottom, 0px)); }
+  html.tg .topbar { padding-top: calc(0.5rem + var(--tg-content-safe-area-inset-top, 0px)); }
+}
+
+/* Data tables become label/value cards on phones: no horizontal scrolling at 360 px. */
+@media (max-width: 767.98px) {
+  .table.stack thead { display: none; }
+  .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; width: 100%; }
+  .table.stack tr { border-bottom: 1px solid var(--color-line); padding: 0.75rem 1rem; }
+  .table.stack tr:last-child { border-bottom: 0; }
+  .table.stack td {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    border: 0; padding: 0.2rem 0; text-align: right; overflow-wrap: anywhere; min-width: 0;
+  }
+  .table.stack td > * { min-width: 0; }
+  .table.stack td[data-label]::before {
+    content: attr(data-label); flex-shrink: 0; text-align: left;
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .table.stack td.cell-main { display: block; text-align: left; padding-bottom: 0.35rem; }
+  .table.stack td.cell-actions { justify-content: flex-start; padding-top: 0.5rem; }
+  .table.stack td.cell-actions:empty, .table.stack td.cell-hide-sm { display: none; }
+  .table.stack td[colspan] { justify-content: center; }
 }

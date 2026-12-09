@@ -2,7 +2,7 @@
 {% block title %}{{ _('nav.dashboard') }}{% endblock %}
 {% block content %}
 <h1 class="mb-6 text-2xl font-bold">{{ _('nav.dashboard') }}</h1>
-<div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+<div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
   {% set kpis = [
     ('kpi.users', s.total, '+' ~ s.today ~ ' ' ~ _('kpi.today')),
     ('kpi.paid', s.paid, s.conversion ~ '% ' ~ _('kpi.conversion')),
@@ -10,9 +10,9 @@
     ('kpi.pending', s.pending, _('kpi.active7') ~ ': ' ~ s.active7 ~ ' · ' ~ _('kpi.trial') ~ ': ' ~ s.trial),
   ] %}
   {% for key, value, hint in kpis %}
-  <div class="card">
-    <p class="text-xs font-semibold tracking-wide text-muted uppercase">{{ _(key) }}</p>
-    <p class="mt-2 text-2xl font-bold tabular-nums">{{ value }}</p>
+  <div class="card p-4 md:p-5">
+    <p class="truncate text-xs font-semibold tracking-wide text-muted uppercase">{{ _(key) }}</p>
+    <p class="mt-2 text-xl font-bold break-words tabular-nums md:text-2xl">{{ value }}</p>
     <p class="mt-1 text-xs text-muted">{{ hint }}</p>
   </div>
   {% endfor %}
@@ -25,12 +25,12 @@
 
 <div class="card mt-6">
   <h2 class="mb-4 font-semibold">{{ _('chart.funnel') }}</h2>
-  {% set top = (funnel[0][1] or 1) %}
+  {% set top = (funnel|map(attribute=1)|max or 1) if funnel else 1 %}
   <div class="space-y-3">
     {% for step, n in funnel %}
     <div>
-      <div class="mb-1 flex justify-between text-sm"><span>{{ _('funnel.' ~ step) }}</span><span class="font-semibold tabular-nums">{{ n }} · {{ (n * 100 / top)|round(1) }}%</span></div>
-      <div class="h-3 rounded-full bg-canvas"><div class="h-3 rounded-full bg-accent" style="width: {{ (n * 100 / top)|round(1) }}%"></div></div>
+      <div class="mb-1 flex justify-between gap-3 text-sm"><span class="min-w-0 truncate">{{ _('funnel.' ~ step) }}</span><span class="shrink-0 font-semibold tabular-nums">{{ n }} · {{ (n * 100 / (funnel[0][1] or top))|round(1) }}%</span></div>
+      <div class="h-3 rounded-full bg-canvas"><div class="h-3 max-w-full rounded-full bg-accent" style="width: {{ (n * 100 / top)|round(1) }}%"></div></div>
     </div>
     {% endfor %}
   </div>
@@ -40,8 +40,12 @@
 <script src="/admin/static/dist/chart.umd.min.js"></script>
 <script>
   const daily = {{ daily|tojson }};
-  const base = { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } };
-  new Chart(document.getElementById('usersChart'), { type: 'line', data: { labels: daily.labels, datasets: [{ data: daily.users, borderColor: '#0b0d10', backgroundColor: 'rgba(198,255,61,.35)', fill: true, tension: .35, pointRadius: 0 }] }, options: base });
+  const css = getComputedStyle(document.documentElement);
+  const ink = css.getPropertyValue('--color-ink').trim() || '#0b0d10';
+  Chart.defaults.color = css.getPropertyValue('--color-muted').trim() || '#5b6470';
+  Chart.defaults.borderColor = 'rgba(127,127,127,.18)';
+  const base = { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } } } };
+  new Chart(document.getElementById('usersChart'), { type: 'line', data: { labels: daily.labels, datasets: [{ data: daily.users, borderColor: ink, backgroundColor: 'rgba(198,255,61,.35)', fill: true, tension: .35, pointRadius: 0 }] }, options: base });
   new Chart(document.getElementById('revenueChart'), { type: 'bar', data: { labels: daily.labels, datasets: [{ data: daily.revenue, backgroundColor: '#c6ff3d', borderRadius: 6 }] }, options: base });
 </script>
 {% endblock %}

@@ -6,7 +6,7 @@
   {% if admin.can('admin') %}<a class="btn btn-ghost ml-auto" href="/admin/users/export.csv">{{ _('common.export') }}</a>{% endif %}
 </div>
 <form class="card mb-4 flex flex-wrap items-end gap-3" method="get">
-  <div class="min-w-56 flex-1"><label class="label" for="q">{{ _('common.search') }}</label><input class="input" id="q" name="q" value="{{ q }}" placeholder="ID, @username, ism"></div>
+  <div class="w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"><label class="label" for="q">{{ _('common.search') }}</label><input class="input" id="q" name="q" value="{{ q }}" placeholder="ID, @username, ism"></div>
   <div><label class="label" for="paid">{{ _('users.access') }}</label>
     <select class="input" id="paid" name="paid"><option value="">{{ _('common.all') }}</option><option value="1" {% if paid == '1' %}selected{% endif %}>{{ _('users.paid') }}</option><option value="0" {% if paid == '0' %}selected{% endif %}>{{ _('users.unpaid') }}</option></select></div>
   <div><label class="label" for="banned">{{ _('users.banned') }}</label>
@@ -14,17 +14,17 @@
   <button class="btn btn-dark">{{ _('common.search') }}</button>
 </form>
 <div class="card overflow-x-auto p-0">
-  <table class="table">
+  <table class="table stack">
     <thead><tr><th>ID</th><th>{{ _('pay.user') }}</th><th>{{ _('users.lang') }}</th><th>{{ _('users.access') }}</th><th>{{ _('users.joined') }}</th><th>{{ _('users.last_seen') }}</th></tr></thead>
     <tbody>
     {% for u in rows %}
       <tr class="cursor-pointer hover:bg-canvas" onclick="location.href='/admin/users/{{ u.id }}'">
-        <td class="font-mono text-xs">{{ u.id }}</td>
-        <td><span class="font-semibold">{{ u.display_name }}</span>{% if u.is_banned %} <span class="pill bg-red-100 text-red-700">{{ _('users.banned') }}</span>{% endif %}<div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
-        <td class="uppercase">{{ u.lang.value }}</td>
-        <td>{% if paid_map[u.id] %}<span class="pill bg-lime-100 text-lime-800">{{ _('users.paid') }}</span>{% else %}<span class="pill bg-gray-100 text-gray-600">{{ _('users.unpaid') }}</span>{% endif %}</td>
-        <td class="text-xs text-muted">{{ u.created_at|dt }}</td>
-        <td class="text-xs text-muted">{{ u.last_seen_at|dt }}</td>
+        <td class="font-mono text-xs" data-label="ID">{{ u.id }}</td>
+        <td class="cell-main"><span class="font-semibold">{{ u.display_name }}</span>{% if u.is_banned %} <span class="pill bg-red-100 text-red-700">{{ _('users.banned') }}</span>{% endif %}<div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
+        <td class="uppercase" data-label="{{ _('users.lang') }}">{{ u.lang.value }}</td>
+        <td data-label="{{ _('users.access') }}">{% if paid_map[u.id] %}<span class="pill bg-lime-100 text-lime-800">{{ _('users.paid') }}</span>{% else %}<span class="pill bg-gray-100 text-gray-600">{{ _('users.unpaid') }}</span>{% endif %}</td>
+        <td class="text-xs text-muted" data-label="{{ _('users.joined') }}">{{ u.created_at|dt }}</td>
+        <td class="text-xs text-muted" data-label="{{ _('users.last_seen') }}">{{ u.last_seen_at|dt }}</td>
       </tr>
     {% else %}<tr><td colspan="6" class="py-10 text-center text-muted">{{ _('common.empty') }}</td></tr>{% endfor %}
     </tbody>

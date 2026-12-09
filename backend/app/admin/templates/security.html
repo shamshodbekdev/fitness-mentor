@@ -10,7 +10,7 @@
     {% if admin.admin.totp_secret %}
       <form class="mt-4 flex gap-2" method="post" action="/admin/security/totp/disable">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <input class="input w-40" name="code" inputmode="numeric" placeholder="123456" required>
+        <input class="input w-40 flex-1" name="code" inputmode="numeric" placeholder="123456" required>
         <button class="btn btn-ghost">{{ _('security.disable') }}</button>
       </form>
     {% elif pending %}
@@ -19,7 +19,7 @@
       <p class="mt-2 text-xs break-all text-muted">{{ uri }}</p>
       <form class="mt-4 flex gap-2" method="post" action="/admin/security/totp/confirm">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <input class="input w-40" name="code" inputmode="numeric" placeholder="123456" required autocomplete="one-time-code">
+        <input class="input w-40 flex-1" name="code" inputmode="numeric" placeholder="123456" required autocomplete="one-time-code">
         <button class="btn btn-primary">{{ _('security.enable') }}</button>
       </form>
     {% else %}

@@ -4,7 +4,7 @@
 <h1 class="mb-6 text-2xl font-bold">{{ _('nav.settings') }}</h1>
 <form class="card mb-6" method="post" action="/admin/settings">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div class="mb-4 flex items-center gap-3 rounded-xl bg-canvas p-3 text-sm">
+  <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-canvas p-3 text-sm">
     <span class="font-semibold">{{ _('settings.mode') }}:</span>
     <span class="pill {{ 'bg-amber-100 text-amber-800' if mode == 'demo' else 'bg-lime-100 text-lime-800' }}">{{ mode|upper }}</span>
     <span class="text-muted">{{ _('settings.mode_hint') }}</span>
@@ -17,7 +17,7 @@
   <h2 class="mt-6 mb-2 font-semibold">{{ _('settings.cards') }}</h2>
   <div class="space-y-2">
   {% for i in range(4) %}{% set c = s.cards[i] if i < s.cards|length else none %}
-    <div class="grid gap-2 md:grid-cols-[8rem_1fr_1fr]">
+    <div class="grid gap-2 sm:grid-cols-[8rem_1fr_1fr]">
       <input class="input" name="card_brand_{{ i }}" placeholder="{{ _('settings.brand') }}" value="{{ c.brand if c else '' }}" aria-label="{{ _('settings.brand') }}">
       <input class="input font-mono" name="card_number_{{ i }}" placeholder="{{ _('settings.number') }}" value="{{ c.number if c else '' }}" aria-label="{{ _('settings.number') }}">
       <input class="input" name="card_holder_{{ i }}" placeholder="{{ _('settings.holder') }}" value="{{ c.holder if c else '' }}" aria-label="{{ _('settings.holder') }}">
@@ -31,20 +31,21 @@
 
 <div id="admins" class="card">
   <h2 class="mb-4 font-semibold">{{ _('settings.admins') }}</h2>
-  <table class="table">
+  <table class="table stack">
     <thead><tr><th>ID</th><th>{{ _('login.username') }}</th><th>{{ _('settings.tg_id') }}</th><th>{{ _('settings.role') }}</th><th>2FA</th><th>{{ _('common.status') }}</th><th></th></tr></thead>
     <tbody>
     {% for a in admins %}
       <tr>
-        <td>{{ a.id }}</td><td>{{ a.username or '—' }}</td><td class="font-mono text-xs">{{ a.tg_id or '—' }}</td>
-        <td>{{ a.role.value }}</td><td>{{ '✓' if a.totp_secret else '—' }}</td>
-        <td>{{ _('content.active') if a.is_active else '✗' }}</td>
-        <td>{% if a.id != admin.admin.id %}<form method="post" action="/admin/settings/admins/{{ a.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost">{{ '⏸' if a.is_active else '▶' }}</button></form>{% endif %}</td>
+        <td data-label="ID">{{ a.id }}</td><td data-label="{{ _('login.username') }}">{{ a.username or a.display_name or '—' }}</td><td class="font-mono text-xs" data-label="{{ _('settings.tg_id') }}">{{ a.tg_id or '—' }}</td>
+        <td data-label="{{ _('settings.role') }}">{{ a.role.value }}{% if a.tg_id in pinned %} <span class="pill bg-accent" title="SUPERADMIN_IDS">🔒 {{ _('settings.pinned') }}</span>{% endif %}</td><td data-label="2FA">{{ '✓' if a.totp_secret else '—' }}</td>
+        <td data-label="{{ _('common.status') }}">{{ _('content.active') if a.is_active else '✗' }}</td>
+        <td class="cell-actions">{% if a.id != admin.admin.id and a.tg_id not in pinned %}<form method="post" action="/admin/settings/admins/{{ a.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost">{{ '⏸' if a.is_active else '▶' }}</button></form>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   <form class="mt-4 grid gap-2 md:grid-cols-5" method="post" action="/admin/settings/admins">
+    <p class="text-xs text-muted md:col-span-5">{{ _('settings.admins_hint') }}</p>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input class="input" name="username" placeholder="{{ _('login.username') }}" autocomplete="off">
     <input class="input" type="password" name="password" placeholder="{{ _('login.password') }} (12+)" autocomplete="new-password">

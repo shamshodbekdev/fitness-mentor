@@ -9,27 +9,27 @@
   <div class="mt-3 w-48"><label class="label" for="tk">kcal</label><input class="input" id="tk" type="number" name="target_kcal" value="{{ plan.target_kcal }}"></div>
   <button class="btn btn-dark mt-4">{{ _('common.save') }}</button>
 </form>
-<div class="mb-4 flex flex-wrap gap-1">
+<div class="mb-4 flex gap-1 overflow-x-auto pb-1">
   {% for n in range(1, 8) %}<a href="?day={{ n }}" class="btn {% if n == day_no %}btn-dark{% else %}btn-ghost{% endif %}">{{ _('nutrition.day') }} {{ n }}</a>{% endfor %}
 </div>
 {% if day %}
 <div class="space-y-4">
 {% for m in day.meals %}
-  <div class="card {% if m.alternative_of_id %}ml-6 border-l-4 border-accent{% endif %}">
+  <div class="card {% if m.alternative_of_id %}ml-3 border-l-4 border-accent sm:ml-6{% endif %}">
     <form class="mb-3 flex flex-wrap items-end gap-2" hx-post="/admin/nutrition/meals/{{ m.id }}" hx-swap="none">
       {% if m.alternative_of_id %}<span class="pill bg-accent">{{ _('nutrition.alt') }}</span>{% endif %}
       <input class="input w-20" name="time_hint" value="{{ m.time_hint }}" aria-label="time">
-      <input class="input w-48 flex-1" name="name_uz" value="{{ m.name_uz }}" aria-label="UZ">
-      <input class="input w-48 flex-1" name="name_ru" value="{{ m.name_ru }}" aria-label="RU">
+      <input class="input w-full flex-1 sm:w-48" name="name_uz" value="{{ m.name_uz }}" aria-label="UZ">
+      <input class="input w-full flex-1 sm:w-48" name="name_ru" value="{{ m.name_ru }}" aria-label="RU">
       <button class="btn btn-ghost">{{ _('common.save') }}</button>
     </form>
     <div class="overflow-x-auto">
     <table class="table">
-      <thead><tr><th>{{ _('nutrition.food') }} UZ</th><th>{{ _('nutrition.food') }} RU</th><th>{{ _('nutrition.grams') }}</th><th>{{ _('nutrition.kcal') }}</th><th>{{ _('nutrition.p') }}</th><th>{{ _('nutrition.f') }}</th><th>{{ _('nutrition.c') }}</th><th></th></tr></thead>
+      <thead class="hidden md:table-header-group"><tr><th>{{ _('nutrition.food') }} UZ</th><th>{{ _('nutrition.food') }} RU</th><th>{{ _('nutrition.grams') }}</th><th>{{ _('nutrition.kcal') }}</th><th>{{ _('nutrition.p') }}</th><th>{{ _('nutrition.f') }}</th><th>{{ _('nutrition.c') }}</th><th></th></tr></thead>
       <tbody>
       {% for i in m.items %}
         <tr><td colspan="8" class="p-0">
-          <form class="grid grid-cols-[2fr_2fr_repeat(5,5rem)_auto] items-center gap-2 px-3 py-2" hx-post="/admin/nutrition/items/{{ i.id }}" hx-swap="none">
+          <form class="grid grid-cols-2 items-center gap-2 px-3 py-2 md:grid-cols-[2fr_2fr_repeat(5,5rem)_auto]" hx-post="/admin/nutrition/items/{{ i.id }}" hx-swap="none">
             <input class="input" name="food_uz" value="{{ i.food_uz }}" aria-label="UZ">
             <input class="input" name="food_ru" value="{{ i.food_ru }}" aria-label="RU">
             {% for f in ['grams', 'kcal', 'protein_g', 'fat_g', 'carbs_g'] %}<input class="input" type="number" min="0" name="{{ f }}" value="{{ i[f] }}" aria-label="{{ f }}">{% endfor %}

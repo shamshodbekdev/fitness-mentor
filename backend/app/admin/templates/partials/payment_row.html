@@ -1,8 +1,8 @@
 <tr id="pay-{{ p.id }}">
-  <td class="font-mono text-xs">{{ p.id }}{% if p.mode == 'demo' %} <span class="pill bg-amber-100 text-amber-800">DEMO</span>{% endif %}</td>
-  <td><a class="font-semibold hover:underline" href="/admin/users/{{ u.id }}">{{ u.display_name }}</a><div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
-  <td class="tabular-nums">{{ p.amount|money }}</td>
-  <td>
+  <td class="font-mono text-xs" data-label="#">{{ p.id }}{% if p.mode == 'demo' %} <span class="pill bg-amber-100 text-amber-800">DEMO</span>{% endif %}</td>
+  <td class="cell-main"><a class="font-semibold hover:underline" href="/admin/users/{{ u.id }}">{{ u.display_name }}</a><div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
+  <td class="tabular-nums" data-label="{{ _('pay.amount') }}">{{ p.amount|money }}</td>
+  <td data-label="{{ _('pay.receipt') }}">
     {% for r in p.receipts %}
       {% if r.storage_key %}
         {% if r.mime.startswith('image/') %}
@@ -11,19 +11,19 @@
       {% endif %}
     {% endfor %}
   </td>
-  <td class="text-xs text-muted">{{ p.created_at|dt }}</td>
-  <td>
-    {% set colors = {'pending': 'bg-amber-100 text-amber-800', 'approved': 'bg-lime-100 text-lime-800', 'rejected': 'bg-red-100 text-red-700', 'cancelled': 'bg-gray-100 text-gray-600'} %}
+  <td class="text-xs text-muted" data-label="{{ _('common.date') }}">{{ p.created_at|dt }}</td>
+  <td data-label="{{ _('common.status') }}">
+    <div>{% set colors = {'pending': 'bg-amber-100 text-amber-800', 'approved': 'bg-lime-100 text-lime-800', 'rejected': 'bg-red-100 text-red-700', 'cancelled': 'bg-gray-100 text-gray-600'} %}
     <span class="pill {{ colors[p.status.value] }}">{{ _('pay.status.' ~ p.status.value) }}</span>
-    {% if p.reject_reason %}<div class="mt-1 max-w-48 text-xs text-muted">{{ p.reject_reason }}</div>{% endif %}
+    {% if p.reject_reason %}<div class="mt-1 max-w-48 text-xs text-muted">{{ p.reject_reason }}</div>{% endif %}</div>
   </td>
-  <td>
+  <td class="cell-actions">
     {% if p.status.value == 'pending' %}
-    <div class="flex flex-wrap items-center gap-2">
-      <button class="btn btn-primary" hx-post="/admin/payments/{{ p.id }}/decide" hx-vals='{"action": "approve"}' hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">{{ _('pay.approve') }}</button>
-      <form class="flex gap-1" hx-post="/admin/payments/{{ p.id }}/decide" hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">
+    <div class="flex w-full flex-wrap items-center gap-2">
+      <button class="btn btn-primary" data-haptic="success" hx-post="/admin/payments/{{ p.id }}/decide" hx-vals='{"action": "approve"}' hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">{{ _('pay.approve') }}</button>
+      <form class="flex w-full min-w-0 gap-1 sm:w-auto sm:flex-1" data-haptic="warning" hx-post="/admin/payments/{{ p.id }}/decide" hx-target="#pay-{{ p.id }}" hx-swap="outerHTML">
         <input type="hidden" name="action" value="reject">
-        <input class="input w-40" name="reason" placeholder="{{ _('pay.reason') }}" required maxlength="500">
+        <input class="input w-40 flex-1" name="reason" placeholder="{{ _('pay.reason') }}" required maxlength="500">
         <button class="btn btn-ghost">{{ _('pay.reject') }}</button>
       </form>
     </div>
