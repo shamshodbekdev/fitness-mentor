@@ -7,18 +7,20 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Query, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from sqlalchemy import select
 
 from app.admin.i18n import gettext
 from app.admin.session import Admin, Moderator
 from app.admin.templating import templates
 from app.api.deps import Ctx, Session, client_ip
+from app.api.v1.avatar import CACHE_HEADERS
 from app.models import Payment, User
 from app.repositories.progress import ProgressRepository
 from app.repositories.users import ProfileRepository, UserRepository, WeightRepository
 from app.services.access import AccessService
 from app.services.admin import AdminService
+from app.services.avatar import AvatarService
 from app.services.errors import NotFound
 
 router = APIRouter(prefix="/users")
@@ -130,9 +132,23 @@ async def _detail_ctx(ctx: Ctx, session: Session, user_id: int) -> dict[str, obj
 async def user_detail(
     user_id: int, request: Request, admin: Moderator, ctx: Ctx, session: Session
 ) -> HTMLResponse:
+    user = await session.get(User, user_id)
+    if user is not None and await AvatarService(ctx, session).ensure_fresh(user):
+        await session.commit()
     return templates.TemplateResponse(
         request, "user_detail.html", await _detail_ctx(ctx, session, user_id)
     )
+
+
+@router.get("/{user_id}/avatar")
+async def user_avatar(user_id: int, admin: Moderator, ctx: Ctx, session: Session) -> Response:
+    """Any user's cached Telegram photo, for staff. Only serves the cache (no Telegram calls)."""
+    user = await session.get(User, user_id)
+    key = AvatarService(ctx, session).path_for(user) if user else None
+    if key is None:
+        raise NotFound("no_avatar")
+    path = ctx.storage.local_path(key)
+    return FileResponse(path, media_type="image/jpeg", headers=CACHE_HEADERS)
 
 
 @router.post("/{user_id}/action", response_class=HTMLResponse)

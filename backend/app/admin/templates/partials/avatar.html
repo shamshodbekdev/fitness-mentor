@@ -1,0 +1,8 @@
+{# Avatar: initials (or a neutral icon) underneath, the cached Telegram photo on top when there is one. #}
+{% macro avatar(u, size='size-10', text='text-sm') -%}
+{% set ini = u.first_name|initials %}
+<span class="avatar {{ size }} {{ text }}" aria-hidden="true">
+  {%- if ini %}{{ ini }}{% else %}<svg class="size-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>{% endif -%}
+  {%- if u.avatar_key %}<img src="/admin/users/{{ u.id }}/avatar?v={{ (u.avatar_file_uid or '')[-12:] }}" alt="" loading="lazy" decoding="async" width="80" height="80" data-avatar>{% endif -%}
+</span>
+{%- endmacro %}

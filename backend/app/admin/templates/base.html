@@ -58,7 +58,7 @@
       {% endif %}{% endfor %}
     </nav>
     <div class="mt-4 border-t border-white/10 pt-4 text-xs text-white/50">
-      <div class="mb-2 truncate px-2">{{ admin.admin.display_name or admin.admin.username }} · {{ admin.admin.role.value }}</div>
+      <div class="mb-2 truncate px-2">{{ (admin.admin.display_name or admin.admin.username)|short(32) }} · {{ admin.admin.role.value }}</div>
       <div class="flex items-center gap-3 px-2">
         <a href="/admin/lang/uz" class="py-2 {% if lang == 'uz' %}text-accent{% endif %}">UZ</a>
         <a href="/admin/lang/ru" class="py-2 {% if lang == 'ru' %}text-accent{% endif %}">RU</a>

@@ -52,6 +52,7 @@ class MeOut(BaseModel):
     tg_id: int
     first_name: str
     username: str | None
+    avatar_url: str | None = None
     lang: Lang
     theme: Theme
     has_access: bool

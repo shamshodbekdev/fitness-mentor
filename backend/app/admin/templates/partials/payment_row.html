@@ -1,6 +1,6 @@
 <tr id="pay-{{ p.id }}">
   <td class="font-mono text-xs" data-label="#">{{ p.id }}{% if p.mode == 'demo' %} <span class="pill bg-amber-100 text-amber-800">DEMO</span>{% endif %}</td>
-  <td class="cell-main"><a class="font-semibold hover:underline" href="/admin/users/{{ u.id }}">{{ u.display_name }}</a><div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
+  <td class="cell-main"><a class="font-semibold hover:underline" href="/admin/users/{{ u.id }}">{{ u.display_name|short(40) }}</a><div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
   <td class="tabular-nums" data-label="{{ _('pay.amount') }}">{{ p.amount|money }}</td>
   <td data-label="{{ _('pay.receipt') }}">
     {% for r in p.receipts %}

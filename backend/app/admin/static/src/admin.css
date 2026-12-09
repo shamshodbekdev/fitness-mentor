@@ -56,6 +56,8 @@ body { -webkit-tap-highlight-color: transparent; }
   .bnav.active { @apply text-ink; }
   .bnav.active svg { @apply text-accent-ink; }
   .toast-ok { @apply bg-btn text-btn-ink; }
+  .avatar { @apply relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent font-bold text-[#0b0d10] select-none; }
+  .avatar img { @apply absolute inset-0 size-full object-cover; }
 }
 
 /* Off-canvas sidebar below lg; always visible from lg up. */

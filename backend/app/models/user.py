@@ -17,6 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.names import display_name
 from app.models.base import Base, TimestampMixin, str_enum
 from app.models.enums import Activity, Experience, Lang, Sex, Theme
 
@@ -37,12 +38,16 @@ class User(TimestampMixin, Base):
     is_blocked_bot: Mapped[bool] = mapped_column(Boolean, default=False)
     start_param: Mapped[str | None] = mapped_column(String(64))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Telegram profile photo cached in media storage (served by /api/v1/users/{id}/avatar).
+    avatar_key: Mapped[str | None] = mapped_column(String(128))
+    avatar_file_uid: Mapped[str | None] = mapped_column(String(64))
+    avatar_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     profile: Mapped[UserProfile | None] = relationship(back_populates="user", lazy="raise")
 
     @property
     def display_name(self) -> str:
-        return self.first_name or (f"@{self.username}" if self.username else str(self.tg_id))
+        return display_name(self.first_name, self.username, self.tg_id)
 
 
 class UserProfile(TimestampMixin, Base):

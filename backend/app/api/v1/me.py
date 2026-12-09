@@ -17,6 +17,7 @@ from app.schemas.api import (
     WeightOut,
 )
 from app.services.access import AccessService
+from app.services.avatar import AvatarService
 from app.services.users import UserService
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -29,6 +30,7 @@ async def build_me(ctx: AppContext, session: AsyncSession, user: User) -> MeOut:
         tg_id=user.tg_id,
         first_name=user.first_name,
         username=user.username,
+        avatar_url=AvatarService(ctx, session).url(user),
         lang=user.lang,
         theme=user.theme,
         has_access=await AccessService(session, ctx.redis).has_full_access(user.id),

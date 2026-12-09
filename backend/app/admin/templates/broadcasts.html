@@ -31,7 +31,7 @@
     <tbody>
     {% for b in rows %}
       <tr>
-        <td data-label="#">{{ b.id }}</td><td class="cell-main max-w-72 truncate">{{ b.text|striptags }}</td><td data-label="{{ _('bc.segment') }}">{{ _('seg.' ~ b.segment.value) }}</td>
+        <td data-label="#">{{ b.id }}</td><td class="cell-main max-w-72 truncate" title="{{ b.text|striptags|short(300) }}">{{ b.text|striptags|short(90) }}</td><td data-label="{{ _('bc.segment') }}">{{ _('seg.' ~ b.segment.value) }}</td>
         <td data-label="{{ _('common.status') }}"><span class="pill bg-canvas">{{ b.status.value }}</span></td>
         <td class="tabular-nums" data-label="{{ _('bc.sent') }}">{{ b.sent }}/{{ b.total }}</td><td class="tabular-nums" data-label="{{ _('bc.failed') }}">{{ b.failed }}</td><td class="tabular-nums" data-label="{{ _('bc.blocked') }}">{{ b.blocked }}</td>
         <td class="text-xs text-muted" data-label="{{ _('common.date') }}">{{ b.scheduled_at|dt }}</td>

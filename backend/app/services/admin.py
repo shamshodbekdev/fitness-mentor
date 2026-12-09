@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.core.names import clip
 from app.core.security import (
     InitDataError,
     hash_password,
@@ -76,7 +77,7 @@ class AdminService:
         if pinned and (admin is None or admin.role is not AdminRole.SUPERADMIN):
             admin = await self.repo.upsert_superadmin(tg_id)
         if admin is not None and first_name and admin.display_name in ("", str(tg_id)):
-            admin.display_name = first_name[:128]
+            admin.display_name = clip(first_name, 128)
         return admin
 
     def check_change(self, target: AdminUser, *, role: AdminRole, active: bool) -> None:

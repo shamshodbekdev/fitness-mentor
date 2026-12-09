@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.admin.i18n import admin_lang, gettext
 from app.admin.session import is_webapp
+from app.core.names import initials, short
 
 TEMPLATES = Path(__file__).parent / "templates"
 TASHKENT = ZoneInfo("Asia/Tashkent")
@@ -43,4 +44,6 @@ def _context(request: Request) -> dict[str, Any]:
 templates = Jinja2Templates(directory=str(TEMPLATES), context_processors=[_context])
 templates.env.filters["money"] = _money
 templates.env.filters["dt"] = _dt
+templates.env.filters["initials"] = initials
+templates.env.filters["short"] = short
 templates.env.autoescape = True

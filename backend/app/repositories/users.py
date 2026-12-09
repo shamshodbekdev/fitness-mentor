@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, func, literal_column, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.core.names import clip
 from app.models import AccessGrant, Reminder, User, UserProfile, WeightLog
 from app.repositories.base import Repository
 
@@ -37,8 +38,8 @@ class UserRepository(Repository):
             insert(User)
             .values(
                 tg_id=tg_id,
-                first_name=first_name[:128],
-                last_name=(last_name or None) and last_name[:128],
+                first_name=clip(first_name, 128),
+                last_name=clip(last_name, 128) or None,
                 username=username,
                 language_code=language_code,
                 lang="ru" if (language_code or "").startswith("ru") else "uz",
@@ -48,8 +49,8 @@ class UserRepository(Repository):
             .on_conflict_do_update(
                 index_elements=[User.tg_id],
                 set_={
-                    "first_name": first_name[:128],
-                    "last_name": (last_name or None) and last_name[:128],
+                    "first_name": clip(first_name, 128),
+                    "last_name": clip(last_name, 128) or None,
                     "username": username,
                     "language_code": language_code,
                     "last_seen_at": now,

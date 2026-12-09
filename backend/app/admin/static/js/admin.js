@@ -100,6 +100,14 @@
     const msg = e.target.dataset?.confirm
     if (msg && !confirm(msg)) e.preventDefault()
   }, true)
+  // Avatar photos: on a missing/broken image fall back to the initials underneath.
+  document.addEventListener('error', (e) => {
+    const img = e.target
+    if (img instanceof HTMLImageElement && img.hasAttribute('data-avatar')) img.remove()
+  }, true)
+  document.querySelectorAll('img[data-avatar]').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) img.remove() // failed before this script ran
+  })
   document.querySelectorAll('[data-preview]').forEach((input) => {
     const out = document.getElementById(input.dataset.preview)
     const render = () => {

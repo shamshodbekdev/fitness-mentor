@@ -9,7 +9,7 @@
     {% for a, who in rows %}
       <tr>
         <td class="text-xs whitespace-nowrap text-muted" data-label="{{ _('common.date') }}">{{ a.created_at|dt }}</td>
-        <td data-label="{{ _('audit.admin') }}">{{ (who.username or who.display_name) if who else '—' }}</td>
+        <td data-label="{{ _('audit.admin') }}">{{ (who.username or who.display_name|short(32)) if who else '—' }}</td>
         <td data-label="{{ _('audit.channel') }}"><span class="pill bg-canvas">{{ a.channel }}</span></td>
         <td class="font-mono text-xs" data-label="{{ _('audit.action') }}">{{ a.action }}</td>
         <td class="text-xs" data-label="{{ _('audit.entity') }}">{{ a.entity }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %}</td>

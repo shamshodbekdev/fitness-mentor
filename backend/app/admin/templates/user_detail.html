@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ u.display_name }}{% endblock %}
+{% from "partials/avatar.html" import avatar %}
+{% block title %}{{ u.display_name|short(40) }}{% endblock %}
 {% block content %}
 <a href="/admin/users" class="text-sm text-muted hover:underline">← {{ _('nav.users') }}</a>
 <div class="mt-3 mb-6 flex flex-wrap items-center gap-3">
-  <h1 class="text-2xl font-bold">{{ u.display_name }}</h1>
+  {{ avatar(u, 'size-14', 'text-lg') }}
+  <h1 class="min-w-0 text-2xl font-bold break-words">{{ u.display_name|short(64) }}</h1>
   <span class="min-w-0 text-sm break-all text-muted">{% if u.username %}@{{ u.username }} · {% endif %}TG {{ u.tg_id }} · ID {{ u.id }}</span>
 </div>
 <div class="grid gap-4 lg:grid-cols-3">

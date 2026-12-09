@@ -19,12 +19,14 @@ from app.bot.keyboards.common import CANCEL_TEXTS, cancel_kb, lang_kb, webapp_kb
 from app.bot.states import ReceiptStates, SupportStates
 from app.core.context import AppContext
 from app.core.logging import get_logger
+from app.core.names import greeting_name
 from app.i18n import t
 from app.models import AdminUser, SupportMessage, User
 from app.models.enums import FunnelStep, Lang
 from app.repositories.admin import AdminRepository, SupportRepository
 from app.repositories.users import UserRepository
 from app.services.app_settings import AppSettingsService
+from app.services.avatar import AvatarService
 from app.services.errors import Conflict, Invalid
 from app.services.payments import MAX_RECEIPT_BYTES, PaymentService, ReceiptIn
 from app.services.rate_limit import RateLimiter
@@ -44,13 +46,14 @@ def fmt_money(amount: int) -> str:
 async def send_home(message: Message, ctx: AppContext, user: User, session: AsyncSession) -> None:
     s = await AppSettingsService(session, ctx.redis).get()
     custom = s.welcome_ru if user.lang is Lang.RU else s.welcome_uz
+    name = greeting_name(user.first_name)
     text = (
-        custom.format(name=user.first_name)
+        custom.format(name=name)
         if custom
         else t(
             user.lang.value,
             "start.greeting",
-            name=user.first_name or "👋",
+            name=name or "👋",
             app=ctx.settings.app_name,
         )
     )
@@ -62,6 +65,30 @@ async def send_home(message: Message, ctx: AppContext, user: User, session: Asyn
 
 @router.message(CommandStart())
 async def cmd_start(
+    message: Message,
+    command: CommandObject,
+    state: FSMContext,
+    ctx: AppContext,
+    session: AsyncSession,
+    user: User,
+) -> None:
+    try:
+        await _start(message, command, state, ctx, session, user)
+    finally:
+        await refresh_avatar_on_start(ctx, session, user)
+
+
+async def refresh_avatar_on_start(ctx: AppContext, session: AsyncSession, user: User) -> None:
+    """/start re-reads the Telegram photo (after the reply, at most once a minute per user)."""
+    if ctx.bot is None:
+        return
+    if not await ctx.redis.set(f"fm:avatar:start:{user.id}", "1", nx=True, ex=60):
+        return
+    if await AvatarService(ctx, session).ensure_fresh(user, force=True):
+        await session.commit()
+
+
+async def _start(
     message: Message,
     command: CommandObject,
     state: FSMContext,

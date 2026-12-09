@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ _('nav.users') }}{% endblock %}
 {% block content %}
 <div class="mb-6 flex flex-wrap items-center gap-3">
@@ -20,7 +21,7 @@
     {% for u in rows %}
       <tr class="cursor-pointer hover:bg-canvas" data-href="/admin/users/{{ u.id }}">
         <td class="font-mono text-xs" data-label="ID">{{ u.id }}</td>
-        <td class="cell-main"><span class="font-semibold">{{ u.display_name }}</span>{% if u.is_banned %} <span class="pill bg-red-100 text-red-700">{{ _('users.banned') }}</span>{% endif %}<div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></td>
+        <td class="cell-main"><div class="flex min-w-0 items-center gap-3">{{ avatar(u, 'size-9', 'text-xs') }}<div class="min-w-0"><span class="font-semibold" title="{{ u.display_name }}">{{ u.display_name|short(40) }}</span>{% if u.is_banned %} <span class="pill bg-red-100 text-red-700">{{ _('users.banned') }}</span>{% endif %}<div class="text-xs text-muted">{% if u.username %}@{{ u.username }} · {% endif %}{{ u.tg_id }}</div></div></div></td>
         <td class="uppercase" data-label="{{ _('users.lang') }}">{{ u.lang.value }}</td>
         <td data-label="{{ _('users.access') }}">{% if paid_map[u.id] %}<span class="pill bg-lime-100 text-lime-800">{{ _('users.paid') }}</span>{% else %}<span class="pill bg-gray-100 text-gray-600">{{ _('users.unpaid') }}</span>{% endif %}</td>
         <td class="text-xs text-muted" data-label="{{ _('users.joined') }}">{{ u.created_at|dt }}</td>
