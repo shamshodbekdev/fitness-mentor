@@ -8,6 +8,11 @@ from app.models.enums import BroadcastSegment
 REASON_KEYS = ["adm.reason.1", "adm.reason.2", "adm.reason.3", "adm.reason.4"]
 
 
+def panel_kb(lang: str, url: str) -> InlineKeyboardMarkup:
+    button = InlineKeyboardButton(text=t(lang, "adm.btn.panel"), web_app=WebAppInfo(url=url))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
 def menu_kb(lang: str, web_url: str) -> InlineKeyboardMarkup:
     b = InlineKeyboardButton
     return InlineKeyboardMarkup(
@@ -16,7 +21,7 @@ def menu_kb(lang: str, web_url: str) -> InlineKeyboardMarkup:
             [b(text=t(lang, "adm.btn.pending"), callback_data="adm:pending")],
             [b(text=t(lang, "adm.btn.broadcast"), callback_data="adm:bc")],
             [b(text=t(lang, "adm.btn.find"), callback_data="adm:find")],
-            [b(text=t(lang, "adm.btn.web"), url=web_url)],
+            [b(text=t(lang, "adm.btn.web"), web_app=WebAppInfo(url=web_url))],
         ]
     )
 

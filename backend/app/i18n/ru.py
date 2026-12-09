@@ -19,6 +19,7 @@ RU: dict[str, str] = {
     "cmd.language": "Сменить язык",
     "cmd.support": "Поддержка",
     "cmd.admin": "Админ-панель",
+    "cmd.panel": "Админ-панель (внутри Telegram)",
     "bot.description": (
         "Персональный фитнес-тренер: программы тренировок, план питания и гид по "
         "спортивным добавкам. Первая тренировка бесплатно!"
@@ -87,6 +88,8 @@ RU: dict[str, str] = {
     "adm.btn.broadcast": "📣 Рассылка",
     "adm.btn.find": "🔎 Найти пользователя",
     "adm.btn.web": "🌐 Веб-панель",
+    "adm.btn.panel": "🛠 Открыть панель",
+    "adm.panel": "🛠 <b>Админ-панель</b>\nРоль: {role} · Платежей на проверке: <b>{pending}</b>\n\nПанель откроется прямо здесь, в Telegram. Пароль не нужен.",
     "adm.stats": "📊 <b>Статистика</b>\n\n👥 Пользователи: <b>{total}</b>\n  сегодня: +{today} · 7 дней: +{d7} · 30 дней: +{d30}\n💎 Оплатили: <b>{paid}</b> (конверсия {conversion}%)\n💰 Выручка: <b>{revenue} сум</b> (30 дней: {revenue30} сум)\n🆓 Активные на пробном (7 дней): <b>{trial}</b>\n⏳ Платежей на проверке: <b>{pending}</b>",
     "adm.receipt_caption": "🧾 <b>Новый платёж #{id}</b> {demo}\n\n👤 {name} {username}\n🆔 <code>{tg_id}</code>\n💰 {amount} сум\n🕒 {created}",
     "adm.approve": "✅ Подтвердить",

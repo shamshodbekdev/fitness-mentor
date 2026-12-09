@@ -11,10 +11,13 @@ from app.admin.i18n import gettext
 from app.admin.session import AdminCtx, Moderator, Superadmin
 from app.admin.templating import templates
 from app.api.deps import Ctx, Session, client_ip
+from app.bot.commands import set_admin_scope
+from app.core.context import AppContext
 from app.core.security import hash_password, new_totp_secret, totp_uri, verify_password, verify_totp
 from app.models import AdminUser
 from app.models.enums import AdminRole
 from app.repositories.admin import AdminRepository, AuditRepository
+from app.services.admin import AdminService
 from app.services.app_settings import AppSettingsService
 from app.services.errors import Invalid
 
@@ -30,8 +33,19 @@ async def settings_page(
     return templates.TemplateResponse(
         request,
         "settings.html",
-        {"s": s, "admins": admins, "mode": ctx.settings.payment_mode.value},
+        {
+            "s": s,
+            "admins": admins,
+            "pinned": set(ctx.settings.superadmin_ids),
+            "mode": ctx.settings.payment_mode.value,
+        },
     )
+
+
+async def _sync_scope(ctx: AppContext, tg_id: int | None, *, enabled: bool) -> None:
+    """Show/hide /panel in that admin's chat; failures (bot not started yet) are harmless."""
+    if tg_id is not None and ctx.bot is not None:
+        await set_admin_scope(ctx.bot, tg_id, enabled=enabled)
 
 
 @router.post("/settings")
@@ -85,6 +99,7 @@ async def save_settings(
 async def add_admin(
     request: Request,
     admin: Superadmin,
+    ctx: Ctx,
     session: Session,
     role: Annotated[AdminRole, Form()],
     username: Annotated[str, Form(max_length=64)] = "",
@@ -96,12 +111,17 @@ async def add_admin(
     if username and len(password) < 12:
         raise Invalid("weak_password")
     tid = int(tg_id) if tg_id.strip().isdigit() else None
-    existing = (await repo.by_tg_id(tid) if tid else None) or (
+    existing = (await repo.by_tg_id(tid, include_inactive=True) if tid else None) or (
         await repo.by_username(username) if username else None
     )
+    if existing is not None:
+        AdminService(session, None, ctx.settings).check_change(existing, role=role, active=True)
+    elif tid in ctx.settings.superadmin_ids and role is not AdminRole.SUPERADMIN:
+        raise Invalid("superadmin_pinned")
     target = existing or await repo.add(
         AdminUser(role=role, display_name=username or str(tid or ""))
     )
+    old_tid = target.tg_id
     target.role = role
     target.is_active = True
     if username:
@@ -118,16 +138,22 @@ async def add_admin(
         ip=client_ip(request),
     )
     await session.commit()
+    if old_tid and old_tid != target.tg_id:
+        await _sync_scope(ctx, old_tid, enabled=False)
+    await _sync_scope(ctx, target.tg_id, enabled=True)
     return RedirectResponse("/admin/settings#admins", status_code=303)
 
 
 @router.post("/settings/admins/{admin_id}/toggle")
 async def toggle_admin(
-    admin_id: int, request: Request, admin: Superadmin, session: Session
+    admin_id: int, request: Request, admin: Superadmin, ctx: Ctx, session: Session
 ) -> Response:
     target = await AdminRepository(session).get(admin_id)
     if target is None or target.id == admin.admin.id:
         raise Invalid("cannot_toggle_self")
+    AdminService(session, None, ctx.settings).check_change(
+        target, role=target.role, active=not target.is_active
+    )
     target.is_active = not target.is_active
     await AuditRepository(session).add(
         admin_id=admin.admin.id,
@@ -138,6 +164,7 @@ async def toggle_admin(
         ip=client_ip(request),
     )
     await session.commit()
+    await _sync_scope(ctx, target.tg_id, enabled=target.is_active)
     return RedirectResponse("/admin/settings#admins", status_code=303)
 
 

@@ -14,12 +14,14 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot.commands import set_admin_scope
 from app.bot.filters import IsAdmin
 from app.bot.keyboards.admin import (
     REASON_KEYS,
     button_markup,
     confirm_kb,
     menu_kb,
+    panel_kb,
     payment_kb,
     reasons_kb,
     segment_kb,
@@ -79,6 +81,8 @@ async def cmd_admin(
             return
         await session.commit()
         await message.answer(t(lang, "adm.bootstrap_ok"))
+        if ctx.bot is not None:
+            await set_admin_scope(ctx.bot, user.tg_id, enabled=True)
         return
     if admin is None:
         await message.answer(t(lang, "adm.not_admin"))
@@ -86,8 +90,28 @@ async def cmd_admin(
     pending = await PaymentRepository(session).count_pending()
     await message.answer(
         t(lang, "adm.menu", role=admin.role.value, pending=pending),
-        reply_markup=menu_kb(lang, f"{ctx.settings.public_url.rstrip('/')}/admin/"),
+        reply_markup=menu_kb(lang, panel_url(ctx)),
     )
+
+
+def panel_url(ctx: AppContext) -> str:
+    return f"{ctx.settings.public_url.rstrip('/')}/admin/tg"
+
+
+# Non-admins never match this handler: /panel then falls through like any unknown command.
+@router.message(Command("panel"), IsAdmin())
+async def cmd_panel(
+    message: Message, ctx: AppContext, session: AsyncSession, admin: AdminUser, lang: str
+) -> None:
+    pending = await PaymentRepository(session).count_pending()
+    await message.answer(
+        t(lang, "adm.panel", role=admin.role.value, pending=pending),
+        reply_markup=panel_kb(lang, panel_url(ctx)),
+    )
+    # Admins added on the web before they ever started the bot get their menu here.
+    fresh = await ctx.redis.set(f"fm:adm:scope:{message.chat.id}", 1, ex=6 * 3600, nx=True)
+    if fresh and ctx.bot is not None:
+        await set_admin_scope(ctx.bot, message.chat.id, enabled=True)
 
 
 # --- stats -------------------------------------------------------------------------------------

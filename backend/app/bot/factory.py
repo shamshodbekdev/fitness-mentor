@@ -12,14 +12,9 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramAPIError
 from aiogram.fsm.storage.base import BaseStorage, DefaultKeyBuilder
 from aiogram.fsm.storage.redis import RedisStorage
-from aiogram.types import (
-    BotCommand,
-    BotCommandScopeDefault,
-    ErrorEvent,
-    MenuButtonWebApp,
-    WebAppInfo,
-)
+from aiogram.types import ErrorEvent, MenuButtonWebApp, WebAppInfo
 
+from app.bot.commands import set_public_commands, sync_admin_scopes
 from app.bot.handlers import admin, user
 from app.bot.middlewares.context import ContextMiddleware
 from app.bot.notifier import BotNotifier
@@ -27,6 +22,7 @@ from app.core.config import BotMode, Settings
 from app.core.context import AppContext
 from app.core.logging import get_logger
 from app.i18n import t
+from app.repositories.admin import AdminRepository
 from app.services.admin import AdminService
 from app.services.error_reporter import ErrorReporter
 
@@ -101,26 +97,11 @@ async def attach_bot(ctx: AppContext) -> None:
 
 
 async def setup_bot_profile(bot: Bot, settings: Settings) -> None:
-    """Commands, descriptions and the chat menu button for both UZ and RU."""
+    """Public commands, descriptions and the chat menu button for both UZ and RU."""
+    await set_public_commands(bot)
     for lang in ("uz", "ru"):
-        commands = [
-            BotCommand(command="start", description=t(lang, "cmd.start")),
-            BotCommand(command="help", description=t(lang, "cmd.help")),
-            BotCommand(command="language", description=t(lang, "cmd.language")),
-            BotCommand(command="support", description=t(lang, "cmd.support")),
-        ]
-        await bot.set_my_commands(commands, scope=BotCommandScopeDefault(), language_code=lang)
         await bot.set_my_description(t(lang, "bot.description"), language_code=lang)
         await bot.set_my_short_description(t(lang, "bot.short_description"), language_code=lang)
-    await bot.set_my_commands(
-        [
-            BotCommand(command="start", description=t("uz", "cmd.start")),
-            BotCommand(command="help", description=t("uz", "cmd.help")),
-            BotCommand(command="language", description=t("uz", "cmd.language")),
-            BotCommand(command="support", description=t("uz", "cmd.support")),
-        ],
-        scope=BotCommandScopeDefault(),
-    )
     await bot.set_my_description(t("uz", "bot.description"))
     await bot.set_my_short_description(t("uz", "bot.short_description"))
     await bot.set_chat_menu_button(
@@ -128,6 +109,15 @@ async def setup_bot_profile(bot: Bot, settings: Settings) -> None:
             text=t("uz", "start.menu_button"), web_app=WebAppInfo(url=settings.public_url)
         )
     )
+
+
+async def sync_admin_commands(ctx: AppContext) -> None:
+    """Give every active admin the /panel command in their own chat scope only."""
+    if ctx.bot is None:
+        return
+    async with ctx.db.session() as s:
+        admins = await AdminRepository(s).all_tg_admins()
+    await sync_admin_scopes(ctx.bot, admins)
 
 
 async def setup_webhook(bot: Bot, settings: Settings) -> None:
