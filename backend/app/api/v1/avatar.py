@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Query, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from fastapi.responses import FileResponse
 
 from app.api.deps import Ctx, Session, Unauthorized, get_current_user
@@ -26,20 +26,34 @@ CACHE_HEADERS = {
 }
 
 
-async def serve_avatar(service: AvatarService, user: User) -> Response:
-    """Refresh if stale, then stream the cached JPEG (404 when the user has no photo)."""
+def avatar_response(request: Request, service: AvatarService, user: User | None) -> Response:
+    """The cached JPEG, or 304 when the browser already has this exact photo.
+
+    The proxy may force ``Cache-Control: no-cache`` site wide; with a stable ETag (Telegram's
+    file_unique_id) every revalidation is then still a body-less 304.
+    """
+    key = service.path_for(user) if user else None
+    if user is None or key is None:
+        raise NotFound("no_avatar")
+    etag = f'"{user.avatar_file_uid or key.rsplit("/", 1)[-1]}"'
+    headers = {**CACHE_HEADERS, "ETag": etag}
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+    path = service.ctx.storage.local_path(key)
+    return FileResponse(path, media_type="image/jpeg", headers=headers)
+
+
+async def serve_avatar(request: Request, service: AvatarService, user: User) -> Response:
+    """Refresh if stale, then serve the cached photo (404 when the user has no photo)."""
     if await service.ensure_fresh(user):
         await service.session.commit()
-    key = service.path_for(user)
-    if key is None:
-        raise NotFound("no_avatar")
-    path = service.ctx.storage.local_path(key)
-    return FileResponse(path, media_type="image/jpeg", headers=CACHE_HEADERS)
+    return avatar_response(request, service, user)
 
 
 @router.get("/users/{user_id}/avatar", response_class=Response)
 async def user_avatar(
     user_id: int,
+    request: Request,
     ctx: Ctx,
     session: Session,
     e: Annotated[int | None, Query()] = None,
@@ -59,4 +73,4 @@ async def user_avatar(
             raise Forbidden("not_your_avatar")
     else:
         raise Unauthorized()
-    return await serve_avatar(service, user)
+    return await serve_avatar(request, service, user)

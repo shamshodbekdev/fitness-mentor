@@ -19,8 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Otherwise the backend fetches the photo with getUserProfilePhotos + getFile (smallest size of at
     least 160 px), stores it in media storage and serves it from `GET /api/v1/users/{id}/avatar`.
     The bot token and Telegram file URLs never reach the client.
-  - Signed, day-stable URLs with a one-day cache; the photo is refreshed at most every 24 hours and on
-    /start, and a removed or hidden photo is dropped.
+  - Signed, day-stable URLs with a one-day cache and ETag revalidation (body-less 304); the photo is
+    refreshed at most every 24 hours and on /start, and a removed or hidden photo is dropped.
   - Access: only the user themselves (signed URL or Bearer token); staff see any cached photo via
     `/admin/users/{id}/avatar`.
 - **Avatar component**: fixed size (no layout shift), lazy image that fades in over the initials,

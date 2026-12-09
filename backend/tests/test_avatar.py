@@ -135,6 +135,9 @@ async def test_avatar_is_fetched_stored_and_served(
     assert "max-age=86400" in r.headers["cache-control"]
     assert r.content == JPEG_A
     assert bot.calls == ["photos", "download:uidA-160"]
+    # Revalidation (the proxy may force no-cache) is a body-less 304.
+    again = await client.get(url, headers={"if-none-match": r.headers["etag"]})
+    assert again.status_code == 304 and again.content == b""
 
     # Within 24 h the cached file is served without asking Telegram again.
     me = (await client.get("/api/v1/me", headers=user["headers"])).json()
